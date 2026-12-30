@@ -3,6 +3,7 @@ import importlib.util
 import json
 import tempfile
 import unittest
+from unittest.mock import Mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,13 +13,13 @@ def load(name, path):
     spec.loader.exec_module(mod)
     return mod
 
-v = load("validator", ROOT / "hermes-profile/scripts/validate_plan.py")
+v = load("validator", ROOT / "skills/hermes-profile/scripts/validate_plan.py")
 installer = load("installer", ROOT / "install.py")
-CAT = json.loads((ROOT / "hermes-profile/templates/choice-catalog.json").read_text(encoding="utf-8"))
+CAT = json.loads((ROOT / "skills/hermes-profile/templates/choice-catalog.json").read_text(encoding="utf-8"))
 
 def sample():
-    p = json.loads((ROOT / "hermes-profile/templates/profile-plan.json").read_text(encoding="utf-8"))
-    p.update(owner_ref="synthetic-owner", target_slug="example", role="personal",
+    p = json.loads((ROOT / "skills/hermes-profile/templates/profile-plan.json").read_text(encoding="utf-8"))
+    p.update(mode="create", owner_ref="synthetic-owner", target_slug="example", role="personal",
              mission="Draft and research", semantic_review="resolved")
     for d in p["domains"]:
         d.update(status="answered", decision="synthetic decision")
@@ -39,7 +40,7 @@ class PlanTests(unittest.TestCase):
     def test_valid(self):
         self.assertEqual(v.validate(sample(), CAT), [])
     def test_blank(self):
-        p = json.loads((ROOT / "hermes-profile/templates/profile-plan.json").read_text(encoding="utf-8"))
+        p = json.loads((ROOT / "skills/hermes-profile/templates/profile-plan.json").read_text(encoding="utf-8"))
         self.assertTrue(v.validate(p, CAT))
     def test_unknown_axis(self):
         p = sample()
@@ -91,36 +92,93 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(v.validate(p, CAT), [])
     def test_approval_digest(self):
         p = active()
-        p["approval"] = {"revision":p["revision"],"digest":v.digest(p),"scope":"synthetic","time":"synthetic"}
+        p["approval"] = {"revision":p["revision"],"digest":v.digest(p),"scope":"synthetic","time":"2026-12-31T00:00:00Z","owner_evidence_ref":"synthetic-confirmation"}
         self.assertEqual(v.validate(p, CAT, True), [])
         p["mission"] = "Changed"
         self.assertTrue(v.validate(p, CAT, True))
 
+    def test_approval_blank(self):
+        p = sample()
+        p["approval"] = {"revision":p["revision"],"digest":v.digest(p),"scope":" ","time":" ","owner_evidence_ref":" "}
+        self.assertTrue(v.validate(p, CAT, True))
+    def test_blockers(self):
+        p = sample()
+        p["blockers"] = ["unresolved required scope"]
+        self.assertTrue(v.validate(p, CAT))
+    def test_preflight_evidence_bound(self):
+        p = sample()
+        original = v.digest(p)
+        p["tests"].append({"status":"FAIL"})
+        self.assertNotEqual(v.digest(p), original)
+        original = v.digest(p)
+        p["checkpoints"].append({"id":"changed"})
+        self.assertNotEqual(v.digest(p), original)
+    def test_execution_records_separate(self):
+        p = sample()
+        original = v.digest(p)
+        p["execution_records"].append({"status":"PASS"})
+        self.assertEqual(v.digest(p), original)
+    def test_action_constraint(self):
+        p = sample()
+        p["permissions"]["spend"] = "allow"
+        p["action_constraints"]["spend"] = "ask"
+        self.assertTrue(v.validate(p, CAT))
+    def test_mode(self):
+        p = sample()
+        p["mode"] = "unknown"
+        self.assertTrue(v.validate(p, CAT))
+    def test_draft(self):
+        p = json.loads((ROOT / "skills/hermes-profile/templates/profile-plan.json").read_text(encoding="utf-8"))
+        self.assertEqual(v.validate(p, CAT, draft=True), [])
+        self.assertTrue(v.validate(p, CAT, require_approval=True, draft=True))
+    def test_reviewer_write(self):
+        p = sample()
+        p["role"] = "reviewer"
+        p["professional_modules"]["review"] = {"level":"execute","scope":"example","deliverable":"report","acceptance_test":"fixture","tools":[]}
+        p["permissions"]["write"] = "allow"
+        self.assertTrue(v.validate(p, CAT))
+    def test_nonblocking_policy(self):
+        p = sample()
+        p["orchestration"]["audit_execution"] = "global_block"
+        self.assertTrue(v.validate(p, CAT))
+    def test_catalog_mismatch(self):
+        p = sample()
+        p["catalog_version"] = "obsolete"
+        self.assertTrue(v.validate(p, CAT))
+
 class InstallTests(unittest.TestCase):
-    def test_install_and_upgrade(self):
+    def test_native_install(self):
         with tempfile.TemporaryDirectory() as d:
             home = Path(d)
             (home / "config.yaml").write_text("{}")
-            target, backup = installer.install(home)
-            self.assertTrue((target / "SKILL.md").is_file())
-            self.assertIsNone(backup)
-            with self.assertRaises(FileExistsError):
-                installer.install(home)
-            target, backup = installer.install(home, True)
-            self.assertTrue((backup / "SKILL.md").is_file())
-            self.assertTrue((target / "SKILL.md").is_file())
+            runner = Mock()
+            installer.install(home, runner=runner, executable="hermes")
+            cmds = [c.args[0] for c in runner.call_args_list]
+            self.assertEqual(cmds[0], ["hermes","skills","inspect",installer.IDENTIFIER])
+            self.assertEqual(cmds[1], ["hermes","skills","install",installer.IDENTIFIER])
+            self.assertEqual(cmds[2], ["hermes","skills","list"])
+            self.assertEqual(runner.call_args_list[0].kwargs["env"]["HERMES_HOME"], str(home.resolve()))
+            self.assertFalse((home / "skills").exists())
     def test_invalid_home(self):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(ValueError):
-                installer.install(Path(d))
-    def test_symlink_target(self):
+                installer.install(Path(d), runner=Mock(), executable="hermes")
+    def test_native_upgrade(self):
         with tempfile.TemporaryDirectory() as d:
             home = Path(d)
             (home / "config.yaml").write_text("{}")
-            (home / "skills").mkdir()
-            (home / "skills/hermes-profile").symlink_to(home)
-            with self.assertRaises(ValueError):
-                installer.install(home, True)
+            runner = Mock()
+            runner.return_value.stdout = "--force"
+            installer.install(home, True, runner=runner, executable="hermes")
+            self.assertIn(["hermes","skills","install",installer.IDENTIFIER,"--force"], [c.args[0] for c in runner.call_args_list])
+    def test_unsupported_upgrade(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d)
+            (home / "config.yaml").write_text("{}")
+            runner = Mock()
+            runner.return_value.stdout = "no replacement option"
+            with self.assertRaises(RuntimeError):
+                installer.install(home, True, runner=runner, executable="hermes")
 
 if __name__ == "__main__":
     unittest.main()

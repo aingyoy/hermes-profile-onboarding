@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "mode": null,
   "owner_ref": null,
   "target_slug": null,
@@ -148,12 +148,13 @@
     "revision": null,
     "digest": null,
     "scope": null,
-    "time": null
+    "time": null,
+    "owner_evidence_ref": null
   },
   "tests": [],
   "blockers": [],
   "rollback": [],
-  "catalog_version": 1,
+  "catalog_version": "2026-12-31.1",
   "preferences": {
     "initiative": {
       "choice": null,
@@ -224,7 +225,7 @@
     "sharing": "none"
   },
   "limits": {
-    "max_depth": 2,
+    "max_depth": 1,
     "max_concurrency": 2,
     "max_retries": 1,
     "deadline_seconds": 600,
@@ -236,6 +237,11 @@
     "enabled_modes": [],
     "independent_review": "unselected",
     "verified_modes": [],
-    "persistent_context_ref": null
-  }
+    "persistent_context_ref": null,
+    "audit_execution": "nonblocking_scoped",
+    "audit_fallback": "defer_optional"
+  },
+  "action_constraints": {},
+  "execution_records": [],
+  "native_capabilities": []
 }

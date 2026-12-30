@@ -26,3 +26,6 @@ Run scripts/validate_plan.py against the private plan before presenting approval
 
 ## Skip and change handling
 A skipped axis is an unresolved preference, not an implicit authorization. At final review offer a neutral proposed default and confirm it explicitly, or defer applying the profile. For each axis keep one canonical value; store exceptions separately. Delegation A/B/C maps to direct_first/balanced/active as documented in orchestration.md. A custom delegation choice must also name a canonical strategy. Do not ask the same strategy question twice. If the chosen strategy is unsupported, offer an explicit supervised alternative and revalidate; never silently rewrite it.
+
+## Catalog and restriction migration
+schema_version=4 applies to plans; catalog_version is a separate content revision. For old schema 3 plans follow the catalog migration policy: preserve confirmed answers by ID, review new fields and changed dependencies, discard old approval and obtain new approval of the new digest. Proposed defaults are not permissions. The canonical permissions map and action_constraints are the source of autonomy behavior. Free-text examples remain subject to semantic review; the validator does not understand arbitrary natural language.

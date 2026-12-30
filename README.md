@@ -1,60 +1,40 @@
-# Hermes Profile Skill
+# Hermes Profile Skill v0.4.0
 
-범용 Hermes Agent 프로필 설계·개인화·전문성·멀티에이전트 협업 설정 스킬입니다. 기존 서버나 특정 사용자, 모델, 지식 저장 프로그램에 종속되지 않습니다.
-
-**버전 0.3.0** · 스킬 이름 `hermes-profile` · 프로젝트 이름 `hermes-profile-skill`
-
-## 주요 기능
-- 개인 비서, 공용 전문가, 독립 검토자, 운영자, 오케스트레이터, 사용자 정의 역할.
-- 질문을 하나씩 진행하는 적응형 인터뷰. 12개의 독립적인 업무 성향 축(A/B/C, 사용자 정의)과 상황별 예외. MBTI를 모방한 심리 검사가 아닌 원하는 비서 행동 설계.
-- 8개의 독립 전문 업무 모듈: 조사, 개발, 검토, 운영, 데이터 분석, 문서, 계획, 협업. 역할, 업무 범위, 실행 수준, 결과물, 테스트를 별도로 설계.
-- 적극적 오케스트레이션 권장: 일반 하위 워커, 공용 전문 프로필, 장기 업무 큐, 승인된 비서 간 통신, 외부 워커를 실제 지원 범위에서 활용. 단순 업무는 직접 처리.
-- 권한·개인정보·기억·자기개선·비용의 분리. 선택 충돌 검사, 계획 승인, 실제 실행 검증.
-- 개인화 정보를 공개 Git에 저장하지 않습니다.
+범용 Hermes 프로필 설계·개인화·전문 업무·자율 협업 스킬. 12개 독립 행동 성향, 8개 전문 모듈, 22개 설정 영역을 상황별로 조합합니다. 기존 서버나 특정 모델에 종속되지 않습니다.
 
 ## 설치
-먼저 공식 Hermes 설치 및 대상 관리 프로필 초기화를 완료합니다. 이 저장소를 복제하거나 ZIP을 받은 후 루트 폴더에서 실행합니다.
-
+Hermes 공식 설치 및 대상 프로필 초기화 후 해당 프로필에서:
 ```sh
-git clone https://github.com/aingyoy/hermes-profile-onboarding.git
-cd hermes-profile-onboarding
-python3 install.py --home "$HOME/.hermes"
+hermes skills inspect aingyoy/hermes-profile-onboarding/hermes-profile
+hermes skills install aingyoy/hermes-profile-onboarding/hermes-profile
 ```
+공식 Skills Hub의 GitHub 식별자 방식입니다. 설치 버전에서 inspect 결과가 올바른 경로와 내용을 보여주는지 확인하세요. 저장소는 표준 tap 경로 `skills/hermes-profile/`를 사용합니다. 설치 후 새 세션에서 스킬 검색 및 참조 파일 로딩 확인이 필요합니다. `install.py --home <실제 프로필 홈>`는 같은 네이티브 CLI를 호출하는 선택적 래퍼이며 직접 복사하지 않습니다. 업데이트는 공식 방식 우선, 로컬 수정 검토 후 명시적으로 --upgrade. 실제 Hermes 설치 시험은 별도 필요합니다.
 
-대상 프로필의 실제 홈이 다르면 해당 경로를 명시하세요. 기존 스킬을 업데이트하려면 소스 변경을 검토한 뒤 `python3 install.py --home "<actual-profile-home>" --upgrade`를 사용합니다. 이전 스킬은 홈의 비공개 .skill-backups 폴더에 보존합니다. 사용자 기억, 인증, 프로필 설정은 설치기가 변경하지 않습니다. 설치 후 새 Hermes 세션에서 스킬의 검색 및 로딩을 확인합니다.
+## 사용
+"hermes-profile 스킬로 개인 비서를 만들어 줘. 질문은 하나씩." 또는 "공용 전문가와 협업하고 기존 프로필을 개선해 줘."
 
-## 사용 예
-- "hermes-profile 스킬로 나에게 맞는 개인 비서를 만들고 질문은 하나씩 해 줘."
-- "부부가 함께 사용하는 개발·조사·검토 전문가와 자동 협업하는 개인 비서를 설계해 줘."
-- "내 기존 프로필의 업무 방식과 하위 워커 활용을 다시 인터뷰해 개선해 줘."
-
-기본 흐름: 목표 → 역할 → 개인화 성향 → 전문 역량 → 실제 권한 및 협업 → 모순 검토 → 계획 승인 → 적용 → 검증. 사용자에게 에이전트 이름을 매번 선택시키지 않는 운영 지침을 생성하고, 실제 설치 버전에서 사용할 수 있는 위임 기능과 권한을 확인합니다.
+- 공식 Hermes 스킬·메모리·위임·Kanban·Curator·Cron을 먼저 탐색하고 관련 기능만 활용.
+- 적극 위임 권장, 권한은 별도 승인, 최초 위임 깊이 1로 시작.
+- 독립 검토를 별도 에이전트에게 맡겨 실행과 병행; 영향받지 않은 업무를 멈추지 않음.
+- 개인화와 전문성을 분리하고 상충하는 설정을 검사.
+- 승인 전 증거는 해시로 고정하고 실행 후 결과는 별도 기록.
+- 상세 지침은 단계별로 로딩. 개인 정보 및 인증은 공개 Git에 저장하지 않음.
 
 ## 검증
 ```sh
 python3 -m unittest discover -s tests -v
+python3 skills/hermes-profile/scripts/validate_plan.py /path/to/private-plan.json --draft
+python3 skills/hermes-profile/scripts/validate_plan.py /path/to/private-plan.json
+python3 skills/hermes-profile/scripts/validate_plan.py /path/to/private-plan.json --require-approval
 ```
+draft는 형식 검사만 수행하며 적용 권한이 아닙니다. 실제 승인 증거와 네이티브 기능/권한은 별도 확인합니다. 자유문장 의미의 모든 모순과 실제 런타임을 보장하지 않습니다. 기존 v0.3 계획은 새 템플릿에 명시적으로 마이그레이션하고 재승인하세요.
 
-인터뷰 결과는 공개 저장소 밖의 승인된 비공개 위치에 저장해야 합니다. 구조적 검증 예시:
+## 핵심 문서
+- [SKILL.md](skills/hermes-profile/SKILL.md)
+- [공식 기능 우선](skills/hermes-profile/references/native-first.md)
+- [비차단형 독립 검토](skills/hermes-profile/references/nonblocking-audit.md)
+- [오케스트레이션](skills/hermes-profile/references/orchestration.md)
+- [개인화](skills/hermes-profile/references/dimensions.md)
+- [변경 기록](CHANGELOG.md)
 
-```sh
-python3 hermes-profile/scripts/validate_plan.py /path/to/private-plan.json
-python3 hermes-profile/scripts/validate_plan.py /path/to/private-plan.json --require-approval
-```
-
-검증기는 구조와 일부 상호 제약을 확인합니다. 자유 문장 의미의 모든 모순, 실제 파일 접근 권한, 실제 오케스트레이션 동작을 보장하지 않습니다. 실행 전 설치 버전에서 공식 기능을 확인하고 실환경 인수 테스트를 수행합니다. 기본값은 제안이며 권한을 부여하지 않습니다.
-
-## 구성
-- hermes-profile/SKILL.md: 전체 절차
-- references/interview.md: 적응형 역할 인터뷰
-- references/dimensions.md: 개인화 축, 전문 모듈, 충돌 우선순위
-- references/personalization.md: 기억 및 자기개선
-- references/collaboration.md: 프로필 협업·보안
-- references/orchestration.md: 적극적 위임·병렬·순차 작업·검토·결과 통합
-- references/apply.md / verify.md: 안전한 적용 및 인수 검사
-- templates/choice-catalog.json / profile-plan.json: 선택 카탈로그와 상태 계획
-- scripts/validate_plan.py: 읽기 전용 구조 검사
-- install.py / tests/: 설치·오프라인 검증
-
-## 범위와 공식 참고
-이 프로젝트는 구성 스킬과 검증 도구이며, 자체 에이전트 실행기, 샌드박스 또는 작업 큐는 아닙니다. 실제 Hermes에 없는 기능이나 미검증 플러그인을 자동으로 활성화하지 않습니다. https://hermes-agent.nousresearch.com/ 및 https://github.com/NousResearch/hermes-agent 를 참조하세요.
+이 스킬은 프로필 구성 절차와 검증 도구이며 독자적인 실행기, 보안 엔진, 큐가 아닙니다. 공식 문서: https://hermesagent.com/docs

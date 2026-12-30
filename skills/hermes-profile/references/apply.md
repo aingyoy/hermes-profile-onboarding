@@ -20,3 +20,8 @@ Disable newly enabled automation/routes first. Restore affected files from priva
 
 ## Handover
 Provide invocation, active capabilities, limits, changed files, verified results, unverified features, backups and owner-approved update process. Separate recommendations, actual configuration and actual enforcement.
+
+## v0.4 application contract
+Use the official skill discovery/installation/management path in references/native-first.md. Profile creation flags vary: --no-credentials avoids copying credentials but may still read default-agent logins; --isolated-auth copies supported logins and can fall back for single-use OAuth. Neither is an OS isolation boundary. Verify with synthetic canaries and account identity checks; use separate OS/sandbox/credential boundaries if necessary.
+Project context precedence in current docs is .hermes.md, AGENTS.md, CLAUDE.md, .cursorrules; AGENTS.md may be merged in git workspaces. Check which actually loads. Put concise standing policies in verified effective identity/context; keep detailed procedures on demand.
+Use draft validation only for interview state; normal validation before approval and --require-approval before mutation. Record preflight tests/checkpoints in digest-bound plan. After approval append actual execution results to execution_records or a separate private log, never rewrite frozen tests/checkpoints. Approval owner_evidence_ref points to actual owner authorization; a hash is not authentication. Read-only audit mode cannot authorize changes. For optional blocked features remove/disable their proposed changes, record deferral and validate remaining scope; do not block unrelated work.

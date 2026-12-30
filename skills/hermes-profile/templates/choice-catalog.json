@@ -240,9 +240,9 @@
           "label": "복합 업무는 병렬·전문가 활용 우선"
         }
       ],
-      "default": "C",
+      "default": "B",
       "custom_allowed": true,
-      "note": "C is recommended for complex personal assistants and coordinators when delegation is authorized and verified. A/B/C map to direct_first/balanced/active. Custom requires a canonical strategy. Scenario overrides inherit this mapping. No choice grants permissions."
+      "note": "B is a safe proposal for unconfigured profiles; recommend C explicitly for complex assistants when native worker modes and authority are verified. A/B/C map to direct_first/balanced/active. Custom requires canonical strategy; no choice grants permission."
     },
     {
       "id": "teaching",
@@ -420,9 +420,15 @@
     "approved"
   ],
   "constraints": {
-    "max_depth": 2,
+    "max_depth": 1,
     "max_concurrency": 2,
     "max_retries": 1
   },
-  "notice": "These are suggested preference choices, not psychological diagnoses or runtime defaults. No choice grants permissions."
+  "notice": "These are suggested preference choices, not psychological diagnoses or runtime defaults. No choice grants permissions.",
+  "catalog_version": "2026-12-31.1",
+  "migration": {
+    "from_schema": 3,
+    "from_catalog": 1,
+    "policy": "No silent migration: copy private plan to schema 4 template, preserve confirmed choices by stable ID, review new fields and all changed dependencies, invalidate previous approval, revalidate."
+  }
 }

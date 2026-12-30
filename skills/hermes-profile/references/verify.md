@@ -27,3 +27,6 @@ Required test failures block affected functionality; leave it disabled or superv
 
 ## Profile review
 Compare current behavior with owner-approved examples, inspect drift in configuration and skills, check stale memory and unauthorized sharing, and propose focused changes. Do not treat model-generated summaries as proof. Re-run impacted tests after any change.
+
+## v0.4 targeted checks
+Test that ordinary requests discover and use relevant native skills, not just see their names. Seed missing requirements, unsupported assumptions and a regression; reviewer receives original requirements and artifact, independently identifies issues, returns evidence; parent proceeds on unaffected task while review is pending. Verify unavailable reviewer produces explicit pending/limited status, not fabricated PASS or repeated waits. Test a newly authorized expert is discovered, denied routes remain denied, and learning goes to the proper skill or memory. Test blank approval, blockers, changed preflight evidence, action restriction conflicts, invalid mode, draft/apply distinction, and post-approval execution logging. Test the official installer and skill availability in a fresh session. No requirement for every optional skill or reviewer to be enabled before unrelated work.

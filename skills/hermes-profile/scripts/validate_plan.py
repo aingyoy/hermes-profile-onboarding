@@ -3,16 +3,17 @@ import argparse
 import hashlib
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 
 CATALOG = Path(__file__).resolve().parents[1] / "templates" / "choice-catalog.json"
 
 def digest(plan):
-    data = {k: v for k, v in plan.items() if k not in ("approval", "tests", "checkpoints")}
+    data = {k: v for k, v in plan.items() if k not in ("approval", "execution_records")}
     return hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True,
                                      separators=(",", ":")).encode()).hexdigest()
 
-def validate(plan, catalog, require_approval=False):
+def validate(plan, catalog, require_approval=False, draft=False):
     errors = []
     def need(ok, message):
         if not ok:
@@ -23,8 +24,23 @@ def validate(plan, catalog, require_approval=False):
             errors.append(key + ": expected object")
             return {}
         return val
-    need(plan.get("schema_version") == 3, "schema version must be 3")
-    need(plan.get("catalog_version") == catalog["schema_version"], "catalog version mismatch")
+    def nonblank(value):
+        return isinstance(value, str) and bool(value.strip())
+    need(plan.get("schema_version") == 4, "schema version must be 4")
+    need(plan.get("catalog_version") == catalog["catalog_version"], "catalog version mismatch")
+    if draft:
+        need(not require_approval, "draft cannot authorize application")
+        need(plan.get("mode") in (None, "create", "audit", "repair", "extend", "collaboration"), "invalid draft mode")
+        for key in ("preferences", "permissions", "capabilities", "scenario_overrides", "professional_modules", "limits", "orchestration", "action_constraints"):
+            mapping(plan, key)
+        for key in ("domains", "blockers", "approved_routes", "tests", "checkpoints", "execution_records", "native_capabilities"):
+            need(isinstance(plan.get(key), list), key + ": expected list")
+        return errors
+    need(plan.get("mode") in ("create", "audit", "repair", "extend", "collaboration"), "invalid mode")
+    blockers = plan.get("blockers")
+    need(isinstance(blockers, list) and not blockers, "unresolved blockers: disable/defer affected scope or resolve before application")
+    for key in ("tests", "checkpoints", "execution_records", "native_capabilities"):
+        need(isinstance(plan.get(key), list), key + ": expected list")
     need(type(plan.get("revision")) is int and plan["revision"] > 0, "invalid revision")
     need(plan.get("role") in catalog["roles"], "invalid role")
     need(isinstance(plan.get("target_slug"), str) and re.fullmatch(r"[a-z0-9][a-z0-9-]*", plan["target_slug"]) is not None, "invalid target slug")
@@ -63,6 +79,14 @@ def validate(plan, catalog, require_approval=False):
     need(set(perms) == set(catalog["actions"]), "permissions must cover exactly catalog actions")
     for action, value in perms.items():
         need(value in catalog["permission_values"], "invalid permission " + action)
+    constraints = mapping(plan, "action_constraints")
+    for action, constraint in constraints.items():
+        need(action in catalog["actions"], "unknown constrained action " + action)
+        need(constraint in ("deny", "ask"), "constraint must be deny or ask: " + action)
+        if constraint == "deny":
+            need(perms.get(action) == "deny", "explicit deny conflicts with permission: " + action)
+        elif constraint == "ask":
+            need(perms.get(action) in ("deny", "ask"), "explicit approval conflicts with permission: " + action)
     capabilities = mapping(plan, "capabilities")
     for key in ("memory", "learning", "sharing"):
         need(capabilities.get(key) in catalog[key + "_modes"], "invalid " + key + " mode")
@@ -77,6 +101,8 @@ def validate(plan, catalog, require_approval=False):
     selections = mapping(plan, "professional_modules")
     if plan.get("role") in ("specialist", "reviewer", "operator", "orchestrator"):
         need(bool(selections), "professional role requires a module")
+    if plan.get("role") == "reviewer":
+        need(perms.get("write") in ("deny", "ask"), "reviewer cannot have unconditional write authority")
     mandatory = {"reviewer":"review", "operator":"operations", "orchestrator":"coordination"}
     if plan.get("role") in mandatory:
         need(mandatory[plan["role"]] in selections, "role-specific module missing")
@@ -178,25 +204,39 @@ def validate(plan, catalog, require_approval=False):
     if "specialist" in modes or "peer" in modes:
         need(isinstance(routes, list) and bool(routes), "profile or peer mode needs approved routes")
     need(orch.get("independent_review") in ("consequential", "required", "self_check"), "choose review policy")
+    need(orch.get("audit_execution") == "nonblocking_scoped", "audit must be scoped and nonblocking")
+    need(orch.get("audit_fallback") in ("defer_optional", "qualified_alternative"), "choose audit fallback")
+    if orch.get("independent_review") == "required":
+        need(bool(modes), "required independent review needs a worker mode")
+        need(perms.get("delegate") in ("ask", "allow"), "required independent review needs delegation authority")
+    if require_approval:
+        need(plan.get("mode") != "audit", "read-only audit cannot authorize live mutation")
     if require_approval:
         approval = mapping(plan, "approval")
         need(approval.get("revision") == plan.get("revision"), "approval revision mismatch")
         need(approval.get("digest") == digest(plan), "approval digest mismatch")
-        need(bool(approval.get("scope")) and bool(approval.get("time")), "approval evidence missing")
+        need(nonblank(approval.get("scope")) and nonblank(approval.get("owner_evidence_ref")), "approval evidence missing")
+        timestamp = approval.get("time")
+        try:
+            when = datetime.fromisoformat(timestamp.replace("Z", "+00:00")) if nonblank(timestamp) else None
+            need(when is not None and when.tzinfo is not None and when.utcoffset() is not None, "approval time must be timezone-aware ISO 8601")
+        except (ValueError, TypeError, OverflowError):
+            need(False, "invalid approval time")
     return errors
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan", type=Path)
     parser.add_argument("--require-approval", action="store_true")
+    parser.add_argument("--draft", action="store_true", help="Shape-only check; never authorizes application")
     args = parser.parse_args()
     try:
         plan = json.loads(args.plan.read_text(encoding="utf-8"))
         catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
         if not isinstance(plan, dict):
             raise ValueError("plan must be an object")
-        errors = validate(plan, catalog, args.require_approval)
-        print(json.dumps({"valid": not errors, "errors": errors, "digest": digest(plan)}, ensure_ascii=False))
+        errors = validate(plan, catalog, args.require_approval, args.draft)
+        print(json.dumps({"valid": not errors, "stage": "draft" if args.draft else ("apply" if args.require_approval else "review"), "errors": errors, "digest": digest(plan)}, ensure_ascii=False))
         return 1 if errors else 0
     except (OSError, ValueError, TypeError, KeyError) as e:
         print(json.dumps({"valid": False, "errors": [str(e)]}, ensure_ascii=False))

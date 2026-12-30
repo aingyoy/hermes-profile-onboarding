@@ -29,3 +29,6 @@ Place concise routing criteria and ownership policy in a verified loaded context
 
 ## Acceptance scenarios
 Ask each personal assistant in natural language for the same specialist task without naming the specialist. Check both route to the same specialist role, but inputs/results stay isolated. Test permitted peer request, denied private request, simultaneous jobs, duplicate ID, cycle, timeout, cancellation, restart and correct return channel as applicable. Disable features that fail required security or delivery tests.
+
+## v0.4 reviewer integration
+Review is a specialist capability independent from execution. Discover eligible existing reviewer profiles, qualified specialists, or transient workers; future profile registration includes actual skills, authorized callers, test evidence and review perspectives. Findings are advisory except verified blocking defects in the specific action/artifact; the parent owns prioritization and continues unaffected work. Start with flat depth 1; the earlier depth-two suggestion is superseded. Never hardcode legacy Kanban skills: current versions may inject KANBAN_GUIDANCE natively.
