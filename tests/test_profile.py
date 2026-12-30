@@ -1,9 +1,11 @@
 """Offline synthetic tests for plan validation and installer."""
 import importlib.util
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +28,11 @@ def sample():
     for a in CAT["axes"]:
         p["preferences"][a["id"]] = {"choice":"B","status":"confirmed"}
     p["orchestration"].update(strategy="balanced", independent_review="consequential")
-    p["native_capabilities"] = [{"id":"skills","status":"enabled","evidence":"synthetic discovery","test":"skill discovery fixture"}]
+    p["proposed_changes"] = [{"target":"SOUL.md", "change":"Set research mission"}]
+    p["rollback"] = ["Restore previous SOUL.md from the private backup"]
+    p["checkpoints"] = [{"check":"Check target and backup path", "status":"PASS", "evidence":"fixture-1"}]
+    p["tests"] = [{"id":"discovery", "check":"Open the skill in the intended home"}]
+    p["native_capabilities"] = [{"id":"skills","status":"enabled","evidence":"synthetic discovery","test":"discovery"}]
     return p
 
 def active():
@@ -35,8 +41,30 @@ def active():
     p["permissions"]["delegate"] = "allow"
     p["orchestration"].update(strategy="active", enabled_modes=["transient"],
                               verified_modes=["transient"], persistent_context_ref="verified-workspace/AGENTS.md")
-    p["native_capabilities"].append({"id":"transient","status":"enabled","evidence":"synthetic discovery","test":"worker fixture"})
+    p["tests"].append({"id":"worker", "check":"Confirm bounded child delivery"})
+    p["native_capabilities"].append({"id":"transient","status":"enabled","evidence":"synthetic discovery","test":"worker"})
     return p
+
+def routed():
+    p = active()
+    p["orchestration"].update(enabled_modes=["specialist"], verified_modes=["specialist"])
+    p["native_capabilities"][1]["id"] = "specialist"
+    p["approved_routes"] = [{"caller":"example", "mode":"specialist", "target":"other",
+        "task_scope":"research", "data_scope":"shared", "owner_authorization_ref":"synthetic",
+        "cross_owner":False}]
+    return p
+
+
+def approve(p):
+    p["approval"] = {"revision":p["revision"], "digest":v.digest(p), "scope":"synthetic limited profile",
+                     "time":"2026-01-01T00:00:00Z", "owner_evidence_ref":"synthetic-confirmation"}
+    return p
+
+
+def observation(p, test_id="discovery"):
+    return {"test_id":test_id, "plan_digest":v.digest(p), "status":"PASS", "observed":"fixture loaded",
+            "evidence":"synthetic-log", "version":"fixture-build", "time":"2026-01-02T01:00:00+01:00"}
+
 
 class PlanTests(unittest.TestCase):
     def test_valid(self):
@@ -50,7 +78,7 @@ class PlanTests(unittest.TestCase):
             if axis != "delegation":
                 p["preferences"][axis] = {"choice": None, "status": "deferred"}
         self.assertEqual(v.validate(p, CAT), [])
-        p["approval"] = {"revision":p["revision"],"digest":v.digest(p),"scope":"synthetic limited profile","time":"2026-12-31T00:00:00Z","owner_evidence_ref":"synthetic"}
+        approve(p)
         self.assertEqual(v.validate(p, CAT, True), [])
         p["preferences"]["tone"] = {"choice":"A","status":"confirmed"}
         self.assertTrue(v.validate(p, CAT, True))
@@ -110,10 +138,15 @@ class PlanTests(unittest.TestCase):
         p["capabilities"]["learning"] = "approved_low_risk"
         self.assertTrue(v.validate(p, CAT))
     def test_cross_owner(self):
-        p = active()
-        p["approved_routes"] = [{"caller":"example","target":"other","task_scope":"research",
-          "data_scope":"shared","owner_authorization_ref":"synthetic","cross_owner":True,"isolation_verified":False}]
+        p = routed()
+        route = p["approved_routes"][0]
+        route.update(cross_owner=True, isolation_verified=False)
         self.assertTrue(v.validate(p, CAT))
+        p["capabilities"]["sharing"] = "approved"
+        p["permissions"]["share"] = "ask"
+        self.assertTrue(v.validate(p, CAT))
+        route["isolation_verified"] = True
+        self.assertEqual(v.validate(p, CAT), [])
     def test_review_independence(self):
         p = sample()
         m = {"level":"execute","scope":"example","deliverable":"report","acceptance_test":"fixture","tools":[]}
@@ -123,7 +156,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(v.validate(p, CAT), [])
     def test_approval_digest(self):
         p = active()
-        p["approval"] = {"revision":p["revision"],"digest":v.digest(p),"scope":"synthetic","time":"2026-12-31T00:00:00Z","owner_evidence_ref":"synthetic-confirmation"}
+        approve(p)
         self.assertEqual(v.validate(p, CAT, True), [])
         p["mission"] = "Changed"
         self.assertTrue(v.validate(p, CAT, True))
@@ -185,39 +218,254 @@ class PlanTests(unittest.TestCase):
         p["catalog_version"] = "obsolete"
         self.assertTrue(v.validate(p, CAT))
 
-class InstallTests(unittest.TestCase):
-    def test_native_install(self):
-        with tempfile.TemporaryDirectory() as d:
-            home = Path(d)
-            (home / "config.yaml").write_text("{}")
-            runner = Mock()
-            installer.install(home, runner=runner, executable="hermes")
-            cmds = [c.args[0] for c in runner.call_args_list]
-            self.assertEqual(cmds[0], ["hermes","skills","inspect",installer.IDENTIFIER])
-            self.assertEqual(cmds[1], ["hermes","skills","install",installer.IDENTIFIER])
-            self.assertEqual(cmds[2], ["hermes","skills","list"])
-            self.assertEqual(runner.call_args_list[0].kwargs["env"]["HERMES_HOME"], str(home.resolve()))
-            self.assertFalse((home / "skills").exists())
-    def test_invalid_home(self):
-        with tempfile.TemporaryDirectory() as d:
+    def test_profile_name_compatibility(self):
+        for name in ("a", "kim_dev", "a" * 64):
+            p = sample()
+            p["target_slug"] = name
+            self.assertEqual(v.validate(p, CAT), [])
+        for name in ("a" * 65, "root", "default", "hermes", "tmp", "test", "_x", "../x"):
+            p = sample()
+            p["target_slug"] = name
+            self.assertTrue(v.validate(p, CAT), name)
+        p = sample()
+        p.update(mode="extend", target_slug="default")
+        self.assertEqual(v.validate(p, CAT), [])
+
+    def test_installed_hermes_reserved_names(self):
+        try:
+            from hermes_cli.profiles import validate_profile_name
+        except ImportError:
+            self.skipTest("run in Hermes Python to check native reserved names")
+        for name in ("sudo", "test", "root", "tmp", "hermes"):
             with self.assertRaises(ValueError):
-                installer.install(Path(d), runner=Mock(), executable="hermes")
+                validate_profile_name(name)
+            p = sample()
+            p["target_slug"] = name
+            self.assertTrue(v.validate(p, CAT), name)
+
+    def test_mutation_plan_cannot_be_empty_or_malformed(self):
+        for key in ("proposed_changes", "checkpoints", "rollback", "tests"):
+            for value in (None, [], [" "], [{}]):
+                p = sample()
+                p[key] = value
+                self.assertTrue(v.validate(approve(p), CAT, True), key)
+
+    def test_failed_checkpoint_and_premature_results(self):
+        for status in ("FAIL", "NOT TESTED", "N/A", None):
+            p = sample()
+            p["checkpoints"][0]["status"] = status
+            self.assertTrue(v.validate(approve(p), CAT, True))
+        p = sample()
+        p["tests"][0]["status"] = "PASS"
+        self.assertTrue(v.validate(approve(p), CAT, True))
+
+    def test_domain_scope_and_evidence(self):
+        for key in ("mission", "model", "autonomy", "skills", "orchestration", "collaboration", "review"):
+            p = active()
+            next(d for d in p["domains"] if d["id"] == key)["status"] = "deferred"
+            self.assertTrue(v.validate(approve(p), CAT, True), key)
+        p = sample()
+        d = next(d for d in p["domains"] if d["id"] == "communication")
+        d["status"] = "deferred"
+        self.assertEqual(v.validate(p, CAT), [])
+        d["status"] = "verified default"
+        self.assertTrue(v.validate(p, CAT))
+        d["evidence"] = "fixture"
+        self.assertEqual(v.validate(p, CAT), [])
+        p["domains"].append(dict(d, id="unknown"))
+        self.assertTrue(v.validate(p, CAT))
+
+    def test_route_belongs_to_caller_and_mode(self):
+        self.assertEqual(v.validate(routed(), CAT), [])
+        for change in ({"caller":"another"}, {"target":"example"}, {"target":"test"},
+                       {"mode":"peer"}, {"mode":None}, {"target":"../worker"}):
+            p = routed()
+            p["approved_routes"][0].update(change)
+            self.assertTrue(v.validate(approve(p), CAT, True), change)
+        p = routed()
+        p["approved_routes"] *= 2
+        self.assertTrue(v.validate(p, CAT))
+
+    def test_enabled_feature_has_recorded_test(self):
+        p = active()
+        p["native_capabilities"][1]["test"] = "missing"
+        self.assertTrue(v.validate(p, CAT))
+        p = sample()
+        p["tests"] *= 2
+        self.assertTrue(v.validate(p, CAT))
+        p = sample()
+        p["native_capabilities"].append({"id":"memory","status":"enabled","test":"discovery","evidence":"fixture"})
+        self.assertTrue(v.validate(p, CAT))
+
+    def test_read_only_audit(self):
+        p = sample()
+        p.update(mode="audit", proposed_changes=[], tests=[], checkpoints=[], rollback=[])
+        self.assertEqual(v.validate(p, CAT), [])
+        self.assertTrue(v.validate(approve(p), CAT, True))
+        p["proposed_changes"] = [{"target":"config.yaml","change":"write"}]
+        self.assertTrue(v.validate(p, CAT))
+
+    def test_future_approval_and_boolean_revision(self):
+        for change in ({"time":"2999-01-01T00:00:00Z"}, {"time":"2025-01-01"}, {"revision":True}):
+            p = approve(sample())
+            p["approval"].update(change)
+            self.assertTrue(v.validate(p, CAT, True))
+
+    def test_results_need_current_evidence_for_all_checks(self):
+        p = approve(active())
+        self.assertEqual(v.validate(p, CAT, True), [])
+        self.assertTrue(v.validate(p, CAT, verify_results=True))
+        p["execution_records"].append(observation(p))
+        self.assertTrue(v.validate(p, CAT, verify_results=True))
+        p["execution_records"].append(observation(p, "worker"))
+        self.assertEqual(v.validate(p, CAT, verify_results=True), [])
+        p["revision"] += 1
+        self.assertTrue(v.validate(approve(p), CAT, verify_results=True))
+
+    def test_result_failures_and_retries(self):
+        for change in ({"test_id":"unrelated"}, {"evidence":" "}, {"observed":""}, {"version":""},
+                       {"time":"2025-01-01T00:00:00Z"}, {"time":"2999-01-01T00:00:00Z"},
+                       {"status":"NOT TESTED"}, {"status":"FAIL"}, {"status":"N/A"}):
+            p = approve(sample())
+            p["execution_records"] = [dict(observation(p), **change)]
+            self.assertTrue(v.validate(p, CAT, verify_results=True), change)
+        p = approve(sample())
+        p["execution_records"] = [dict(observation(p), status="FAIL"), observation(p)]
+        self.assertEqual(v.validate(p, CAT, verify_results=True), [])
+        p["execution_records"].append(dict(observation(p), status="FAIL"))
+        self.assertTrue(v.validate(p, CAT, verify_results=True))
+
+    def test_cli_invalid_json_and_stage_separation(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "plan.json"
+            def run(*opts):
+                return subprocess.run([sys.executable, v.__file__, str(f), *opts], capture_output=True, text=True)
+            for bad in ('{"x":1,"x":2}', '{"x":NaN}', '[]'):
+                f.write_text(bad)
+                r = run()
+                self.assertEqual(r.returncode, 2)
+                self.assertFalse(json.loads(r.stdout)["valid"])
+            p = approve(sample())
+            f.write_text(json.dumps(p))
+            self.assertEqual(run("--require-approval").returncode, 0)
+            self.assertEqual(run("--verify-results").returncode, 1)
+            self.assertNotEqual(run("--draft","--verify-results").returncode, 0)
+            p["execution_records"] = [observation(p)]
+            f.write_text(json.dumps(p))
+            self.assertEqual(run("--verify-results").returncode, 0)
+
+    def test_legacy_plans_need_explicit_migration(self):
+        p = sample()
+        p["schema_version"] = 4
+        self.assertTrue(v.validate(approve(p), CAT, True))
+
+
+class InstallTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        (self.home / "config.yaml").write_text("{}")
+        self.runner = Mock(side_effect=self.respond)
+        self.files = {str(p.relative_to(installer.SOURCE)):p for p in installer.SOURCE.rglob("*")
+                      if p.is_file() and "__pycache__" not in p.parts and not p.name.startswith(".")}
+
+    def put_bundle(self, home, identifier=installer.IDENTIFIER):
+        root = home / "skills"
+        hub = root / ".hub"
+        hub.mkdir(parents=True, exist_ok=True)
+        entry = {"identifier":identifier, "source":"github", "install_path":"hermes-profile"}
+        (hub / "lock.json").write_text(json.dumps({"installed":{"hermes-profile":entry}}))
+        for rel, source in self.files.items():
+            path = root / "hermes-profile" / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(source.read_bytes())
+
+    def respond(self, cmd, **kwargs):
+        if cmd[4] == "install":
+            self.put_bundle(Path(kwargs["env"]["HERMES_HOME"]))
+        lines = ["Name: hermes-profile", "Source: github", "Identifier: " + installer.IDENTIFIER, *self.files]
+        return subprocess.CompletedProcess(cmd, 0, stdout="\n".join(lines), stderr="")
+
+    def invoke(self, home=None, upgrade=False):
+        with patch("builtins.print"):
+            installer.install(home or self.home, upgrade, self.runner, executable="hermes")
+
+    def test_native_install(self):
+        (self.home / "active_profile").write_text("other")
+        self.invoke()
+        cmds = [c.args[0] for c in self.runner.call_args_list]
+        full_id = "aingyoy/hermes-profile-skill/skills/hermes-profile"
+        self.assertEqual(cmds[0], ["hermes", "-p", "default", "skills", "inspect", full_id])
+        self.assertEqual(cmds[1], ["hermes", "-p", "default", "skills", "install", full_id])
+        self.assertEqual(cmds[2][4:], ["list", "--source", "hub"])
+        self.assertEqual(self.runner.call_args_list[0].kwargs["env"]["HERMES_HOME"], str(self.home.resolve()))
+
+    def test_named_profile(self):
+        named = self.home / "profiles" / "kim_dev"
+        named.mkdir(parents=True)
+        (named / "config.yaml").write_text("{}")
+        self.invoke(named)
+        self.assertEqual(self.runner.call_args.args[0][1:3], ["-p", "kim_dev"])
+        self.assertFalse((self.home / "skills").exists())
+
+    def test_invalid_home(self):
+        other = self.home / "empty"
+        other.mkdir()
+        with self.assertRaises(ValueError):
+            self.invoke(other)
+        self.runner.assert_not_called()
+
     def test_native_upgrade(self):
-        with tempfile.TemporaryDirectory() as d:
-            home = Path(d)
-            (home / "config.yaml").write_text("{}")
-            runner = Mock()
-            runner.return_value.stdout = "--force"
-            installer.install(home, True, runner=runner, executable="hermes")
-            self.assertIn(["hermes","skills","install",installer.IDENTIFIER,"--force"], [c.args[0] for c in runner.call_args_list])
-    def test_unsupported_upgrade(self):
-        with tempfile.TemporaryDirectory() as d:
-            home = Path(d)
-            (home / "config.yaml").write_text("{}")
-            runner = Mock()
-            runner.return_value.stdout = "no replacement option"
-            with self.assertRaises(RuntimeError):
-                installer.install(home, True, runner=runner, executable="hermes")
+        self.put_bundle(self.home)
+        self.invoke(upgrade=True)
+        self.assertEqual(self.runner.call_args_list[1].args[0][4:], ["update","hermes-profile"])
+        self.assertNotIn("--force", str(self.runner.call_args_list))
+
+    def test_untracked_or_different_source(self):
+        with self.assertRaises(ValueError):
+            self.invoke(upgrade=True)
+        self.put_bundle(self.home, "other/repo/skills/hermes-profile")
+        with self.assertRaises(ValueError):
+            self.invoke(upgrade=True)
+        self.runner.assert_not_called()
+
+    def test_zero_exit_does_not_mean_inspection_succeeded(self):
+        self.runner.side_effect = None
+        self.runner.return_value = subprocess.CompletedProcess([], 0, stdout="Error: Could not find " + installer.IDENTIFIER)
+        with self.assertRaises(RuntimeError):
+            self.invoke()
+        self.assertEqual(self.runner.call_count, 1)
+
+    def test_no_install_on_partial_preview(self):
+        self.files.pop("templates/profile-plan.json")
+        with self.assertRaises(RuntimeError):
+            self.invoke()
+        self.assertEqual(self.runner.call_count, 1)
+
+    def test_cancelled_install(self):
+        self.runner.side_effect = lambda cmd, **kw: self.respond(cmd, **kw) if cmd[4] == "inspect" else None
+        with self.assertRaises(RuntimeError):
+            self.invoke()
+        self.assertEqual(self.runner.call_count, 2)
+
+    def test_preserve_local_edits(self):
+        self.put_bundle(self.home)
+        changed = self.home / "skills/hermes-profile/SKILL.md"
+        changed.write_text("local edits")
+        with self.assertRaises(RuntimeError):
+            self.invoke(upgrade=True)
+        self.assertEqual(changed.read_text(), "local edits")
+
+    def test_documented_bundle(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("skills inspect " + installer.IDENTIFIER, readme)
+        self.assertIn("skills install " + installer.IDENTIFIER, readme)
+        self.assertEqual(set(CAT["actions"]), set(v.TEMPLATE["permissions"]))
+        self.assertEqual({a["id"] for a in CAT["axes"]}, set(v.TEMPLATE["preferences"]))
+        self.assertEqual(CAT["catalog_version"], v.TEMPLATE["catalog_version"])
+        self.assertEqual(len(v.DOMAINS), len(v.TEMPLATE["domains"]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -42,7 +42,7 @@ Each row may require several separate turns. Ask only unresolved consequential q
 ## Final review
 Show examples of behavior: normal request, ambiguous request, delegation, failed task, forbidden action, and new preference. Ask the owner to correct anything. Resolve contradictions; prefer explicit current instructions over inferred habits within authorized boundaries. Record every unresolved choice as deferred or blocked. No approval means no live changes.
 
-## v0.4 choices and dependencies
+## Choices and dependencies
 Ask role-specific questions in dependency order: purpose -> scope -> behavior axes -> professional modules -> discover native capabilities -> authority -> collaboration -> learning and review -> application. Ask whether a restriction such as spending approval is mandatory and encode it in action_constraints (deny/ask); derive autonomy prose from permissions rather than accepting an independent contradictory permission table. For draft state use --draft, which checks shape only. At review resolve or explicitly disable deferred features; confirmed delegation and any preferences required for the intended scope are required; optional base axes may be explicitly deferred with choice null, no rule and no new permission. Present deferred items in the approval summary; do not ask every optional question before useful work. Recommend active delegation for complex work once authorized; unconfigured safe proposal is balanced. Discuss future independent review agents without requiring a permanent reviewer or a mandatory synchronous audit for every task.
 
 ## Progressive setup

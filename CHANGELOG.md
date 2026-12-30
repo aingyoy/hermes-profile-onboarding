@@ -1,4 +1,10 @@
 # Changes
+## 0.6.0
+- Use the canonical GitHub skill directory for both preview and install. Pin the intended profile, verify the Hub record and installed files, and update without forced replacement.
+- Plan schema 5 and catalog 2026-12-31.2 distinguish preflight evidence, approved changes, acceptance checks and execution results. Migrate old plans explicitly before new changes. Existing profiles do not need to be recreated.
+- Check Hermes profile names, active domains, caller-specific worker routes and approval times. Reject duplicate JSON keys. Add --verify-results for evidence completeness without live changes.
+- Refresh context precedence, account inheritance, plugin-backed delegation, per-parent limits, reviewer isolation and actual route evidence. Extend offline regression coverage.
+
 ## 0.5.0
 - Outcome ownership, evidence-based competence and worker selection, targeted blind-spot/root-cause learning, independent holdout regression tests, model-change resilience and context hygiene.
 - Progressive setup: optional base preferences may be explicitly deferred; delegation, scenario overrides, required scope, approvals and enabled capability safeguards remain validated. No schema/catalog bump; unchanged approved plans remain valid.

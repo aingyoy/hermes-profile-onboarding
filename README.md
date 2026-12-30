@@ -1,42 +1,56 @@
-# Hermes Profile Skill v0.5.0
+# Hermes Profile Skill v0.6.0
 
-범용 Hermes 프로필 설계·개인화·전문 업무·자율 협업 스킬. 12개 독립 행동 성향, 8개 전문 모듈, 22개 설정 영역을 상황별로 조합합니다. 기존 서버나 특정 모델에 종속되지 않습니다.
+Hermes 에이전트의 역할, 선호, 권한과 업무 위임을 설계하고 실제 동작을 검증합니다. 기존 프로필을 읽기 전용으로 점검하거나 필요한 설정만 개선할 수 있습니다. 12개 행동 성향, 8개 전문 모듈, 22개 설정 영역 중 필요한 것부터 정합니다.
 
 ## 설치
-Hermes 공식 설치 및 대상 프로필 초기화 후 해당 프로필에서:
+
+먼저 `hermes profile list`에서 대상 프로필을 확인합니다. 아래 명령은 기본 프로필용입니다. 다른 프로필이면 세 줄의 `default`를 그 이름으로 바꾸세요.
+
 ```sh
-hermes skills inspect aingyoy/hermes-profile-onboarding/hermes-profile
-hermes skills install aingyoy/hermes-profile-onboarding/hermes-profile
+hermes -p default skills inspect aingyoy/hermes-profile-skill/skills/hermes-profile
+hermes -p default skills install aingyoy/hermes-profile-skill/skills/hermes-profile
+hermes -p default skills list --source hub
 ```
-공식 Skills Hub의 GitHub 식별자 방식입니다. 설치 버전에서 inspect 결과가 올바른 경로와 내용을 보여주는지 확인하세요. 저장소는 표준 tap 경로 `skills/hermes-profile/`를 사용합니다. 설치 후 새 세션에서 스킬 검색 및 참조 파일 로딩 확인이 필요합니다. `install.py --home <실제 프로필 홈>`는 같은 네이티브 CLI를 호출하는 선택적 래퍼이며 직접 복사하지 않습니다. 업데이트는 공식 방식 우선, 로컬 수정 검토 후 명시적으로 --upgrade. 실제 Hermes 설치 시험은 별도 필요합니다.
 
-## 사용
-"hermes-profile 스킬로 개인 비서를 만들어 줘. 질문은 하나씩." 또는 "공용 전문가와 협업하고 기존 프로필을 개선해 줘."
+첫 줄을 실행한 뒤 GitHub 출처, 전체 식별자, `SKILL.md` 본문과 지원 파일 목록을 검토하고 설치하세요. Hermes 1.1.2에서는 조회에 실패해도 종료 코드가 0일 수 있습니다. 새 세션에서 아래처럼 확인합니다.
 
-- 공식 Hermes 스킬·메모리·위임·Kanban·Curator·Cron을 먼저 탐색하고 관련 기능만 활용.
-- 적극 위임 권장, 권한은 별도 승인, 최초 위임 깊이 1로 시작.
-- 독립 검토를 별도 에이전트에게 맡겨 실행과 병행; 영향받지 않은 업무를 멈추지 않음.
-- 개인화와 전문성을 분리하고 상충하는 설정을 검사. 선택적 성향은 명시적으로 보류하고 핵심 범위부터 사용.
-- 업무 결과까지 책임지고, 실제 성과·독립 검토를 근거로 성장하며 기존 능력의 퇴행을 방지. 모델 교체와 워커 선택도 검증 근거 중심.
-- 승인 전 증거는 해시로 고정하고 실행 후 결과는 별도 기록.
-- 상세 지침은 단계별로 로딩. 개인 정보 및 인증은 공개 Git에 저장하지 않음.
+> hermes-profile 스킬을 열고 references/apply.md, templates/profile-plan.json, scripts/validate_plan.py가 읽히는지 확인해 줘. 프로필은 변경하지 마.
+
+## 업데이트와 이전 설치본
+
+- **같은 출처에서 설치한 경우** 로컬 수정분을 먼저 확인하고 `hermes -p default skills update hermes-profile`을 실행합니다. 수동 수정본은 기본적으로 건너뜁니다.
+- **예전 저장소명으로 등록된 경우** 대상 홈의 `skills/.hub/lock.json`에서 해당 항목의 출처와 설치 위치를 읽기만 하세요. 스킬 폴더와 로컬 변경을 별도 보관하고 새 경로의 미리보기를 먼저 확인합니다. 출처 변경에 동의한 경우에만 해당 스킬을 `hermes -p default skills uninstall hermes-profile`로 제거한 뒤 위 설치 명령으로 다시 등록합니다. 개인 설정과 프로필은 유지하고 필요한 수정분만 비교해 복원하세요.
+- **저장소를 내려받은 경우** 최신 체크아웃에서 `python3 install.py --home ~/.hermes` 또는 `python3 install.py --home ~/.hermes/profiles/my_agent --upgrade`를 사용해도 됩니다. 래퍼는 Hermes CLI를 호출하고 Hub 등록 출처와 설치된 파일을 현재 체크아웃에 대조합니다. 강제 교체나 자동 삭제를 하지 않습니다. 원격 버전 차이, 설치 취소, 누락 또는 로컬 수정으로 대조에 실패하면 CLI 출력과 해당 파일을 확인하세요.
+
+## 사용 예시
+
+- “hermes-profile로 개인 비서를 만들어 줘. 업무 예시를 기준으로 꼭 필요한 질문만 하나씩 해.”
+- “기존 비서의 위임 경로를 읽기 전용으로 점검해. 실제 선택된 모델과 검증되지 않은 설정을 구분해.”
+- “전문가 이름 없이 조사와 구현을 맡겼을 때 역할이 분리되고 결과가 돌아오는지 검증해.”
+
+기본 위임, 직무별 모델 선택, 지정 프로필 호출, 장기 작업은 각각 필요한 기능이 다릅니다. [위임 경로 선택](skills/hermes-profile/references/orchestration.md)에서 설치된 기능과 권한을 확인합니다. 스킬 자체는 실행기나 권한 통제 시스템을 제공하지 않습니다.
 
 ## 검증
+
+저장소 루트에서 Python 3.9 이상으로 실행합니다. 설치된 스킬에서는 해당 스킬 폴더를 기준으로 경로를 조정하세요. 개인 계획과 증거는 저장소 밖에 보관합니다.
+
 ```sh
 python3 -m unittest discover -s tests -v
-python3 skills/hermes-profile/scripts/validate_plan.py /path/to/private-plan.json --draft
-python3 skills/hermes-profile/scripts/validate_plan.py /path/to/private-plan.json
-python3 skills/hermes-profile/scripts/validate_plan.py /path/to/private-plan.json --require-approval
+validator=skills/hermes-profile/scripts/validate_plan.py
+plan=/path/to/private-plan.json
+python3 "$validator" "$plan" --draft
+python3 "$validator" "$plan"
+python3 "$validator" "$plan" --require-approval
+python3 "$validator" "$plan" --verify-results
 ```
-draft는 형식 검사만 수행하며 적용 권한이 아닙니다. 실제 승인 증거와 네이티브 기능/권한은 별도 확인합니다. 자유문장 의미의 모든 모순과 실제 런타임을 보장하지 않습니다. 기존 v0.3 계획은 새 템플릿에 명시적으로 마이그레이션하고 재승인하세요.
 
-## 핵심 문서
-- [SKILL.md](skills/hermes-profile/SKILL.md)
-- [공식 기능 우선](skills/hermes-profile/references/native-first.md)
-- [비차단형 독립 검토](skills/hermes-profile/references/nonblocking-audit.md)
-- [오케스트레이션](skills/hermes-profile/references/orchestration.md)
-- [개인화](skills/hermes-profile/references/dimensions.md)
-- [운영·성장·퇴행 방지](skills/hermes-profile/references/lifecycle.md)
-- [변경 기록](CHANGELOG.md)
+| 단계 | 확인 내용 |
+|---|---|
+| 초안 | 인터뷰 도중의 기본 구조 |
+| 검토 | 적용 범위, 권한, 위임 경로, 변경안, 사전 점검과 복구 계획 |
+| 승인 | 검토 내용과 승인된 버전·해시·시각·근거 참조의 일치 |
+| 결과 | 승인된 계획에 연결된 각 필수 시험의 최신 결과와 증거 항목 |
 
-이 스킬은 프로필 구성 절차와 검증 도구이며 독자적인 실행기, 보안 엔진, 큐가 아닙니다. 공식 문서: https://hermesagent.com/docs
+검증기는 로컬 JSON을 읽습니다. 사용자 승인 원본, 실제 파일과 계정 권한, 실행 기록의 진위는 별도로 확인합니다. 이전 계획은 [적용 및 이전 방법](skills/hermes-profile/references/apply.md)에 따라 새 사본에서 검토합니다. 기존 프로필을 다시 만들 필요는 없습니다.
+
+[스킬 지침](skills/hermes-profile/SKILL.md) · [인수 시험](skills/hermes-profile/references/verify.md) · [변경 기록](CHANGELOG.md) · [Hermes 공식 문서](https://hermesagent.com/docs)

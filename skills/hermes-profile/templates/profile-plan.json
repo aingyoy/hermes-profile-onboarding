@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "mode": null,
   "owner_ref": null,
   "target_slug": null,
@@ -154,7 +154,7 @@
   "tests": [],
   "blockers": [],
   "rollback": [],
-  "catalog_version": "2026-12-31.1",
+  "catalog_version": "2026-12-31.2",
   "preferences": {
     "initiative": {
       "choice": null,

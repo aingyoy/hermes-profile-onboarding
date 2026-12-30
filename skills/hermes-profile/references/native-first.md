@@ -24,9 +24,10 @@ Official references (check installed version):
 - https://hermesagent.com/docs/user-guide/features/delegation
 - https://hermesagent.com/docs/user-guide/features/kanban
 - https://hermesagent.com/docs/user-guide/features/memory
+- https://hermesagent.com/docs/user-guide/profiles
 - https://hermesagent.com/docs/reference/profile-commands
 - https://hermesagent.com/docs/user-guide/features/context-files
 
 For complex planning use native /plan where supported. For learned workflows prefer native /learn or skill_manage; for review use the existing curator lifecycle rather than a new mandatory polling service. Native Kanban review lane semantics take precedence when an artifact explicitly requires that lane; avoid adding another review queue. Consult https://hermesagent.com/docs/user-guide/features/curator and https://hermesagent.com/docs/reference/slash-commands for installed-version compatibility.
 
-Record native_capabilities as objects with id, status, evidence and test (nonblank strings for evidence/test). Required inventory IDs: skills (always), memory when enabled, learning when enabled, plus each enabled worker mode (transient, specialist, durable_queue, peer, external). Enabled rows must correspond to discovered capability and a planned representative test, not an unobserved claim of runtime PASS. If a mode is unavailable, keep it disabled and record its deferral; do not block unrelated scopes or install optional capabilities indiscriminately.
+Record native_capabilities as described in apply.md. For enabled rows, test is the ID of an acceptance check in tests. Include observed version, source and tool availability in the referenced evidence. Required inventory IDs: skills (always), memory when enabled, learning when enabled, plus each enabled worker mode (transient, specialist, durable_queue, peer, external). Enabled rows must correspond to discovered capability and a planned representative test, not an unobserved claim of runtime PASS. If a mode is unavailable, keep it disabled and record its deferral; do not block unrelated scopes or install optional capabilities indiscriminately.

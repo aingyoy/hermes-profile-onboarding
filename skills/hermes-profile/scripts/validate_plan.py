@@ -3,17 +3,103 @@ import argparse
 import hashlib
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
-CATALOG = Path(__file__).resolve().parents[1] / "templates" / "choice-catalog.json"
+TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
+CATALOG = TEMPLATES / "choice-catalog.json"
+TEMPLATE = json.loads((TEMPLATES / "profile-plan.json").read_text(encoding="utf-8"))
+DOMAINS = {d["id"] for d in TEMPLATE["domains"]}
+
+
+def nonblank(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def timestamp(value):
+    if nonblank(value):
+        try:
+            when = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
+            if when.tzinfo is not None and when <= datetime.now(timezone.utc):
+                return when
+        except (ValueError, TypeError, OverflowError):
+            pass
+    return None
+
+
+def unique_object(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError("duplicate JSON key: " + key)
+        obj[key] = value
+    return obj
+
+
+def invalid_number(_):
+    raise ValueError("non-finite JSON number")
+
+
 
 def digest(plan):
     data = {k: v for k, v in plan.items() if k not in ("approval", "execution_records")}
     return hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True,
-                                     separators=(",", ":")).encode()).hexdigest()
+                                     allow_nan=False, separators=(",", ":")).encode()).hexdigest()
 
-def validate(plan, catalog, require_approval=False, draft=False):
+def check_changes(plan, need):
+    """Freeze checks before approval. Observations belong to the separate result log."""
+    if plan.get("mode") == "audit":
+        need(plan.get("proposed_changes") == [], "audit is read-only, use a separate repair plan")
+        return set()
+    for key, fields in (("proposed_changes", ("target", "change")),
+                        ("checkpoints", ("check", "evidence")),
+                        ("tests", ("id", "check"))):
+        rows = plan.get(key)
+        need(isinstance(rows, list) and bool(rows), key + ": nonempty list required")
+        for row in rows if isinstance(rows, list) else []:
+            if not isinstance(row, dict):
+                need(False, key + ": expected an object per entry")
+                continue
+            for field in fields:
+                need(nonblank(row.get(field)), key + ": missing " + field)
+            if key == "checkpoints":
+                need(row.get("status") == "PASS", "unresolved preflight checkpoint")
+            if key == "tests":
+                need("status" not in row, "put preflight results in checkpoints and later observations in execution_records")
+    rollback = plan.get("rollback")
+    need(isinstance(rollback, list) and bool(rollback) and all(map(nonblank, rollback)),
+         "rollback requires concrete recovery instructions")
+    tests = plan.get("tests")
+    ids = [t["id"] for t in tests if isinstance(t, dict) and nonblank(t.get("id"))] if isinstance(tests, list) else []
+    need(len(ids) == len(set(ids)), "duplicate acceptance test id")
+    return set(ids)
+
+
+def check_results(plan, ids, approved_at, need):
+    """Check recorded evidence only, without contacting agents or certifying their claims."""
+    latest = {}
+    records = plan.get("execution_records")
+    expected = digest(plan)
+    for record in records if isinstance(records, list) else []:
+        if not isinstance(record, dict) or not nonblank(record.get("test_id")) or record["test_id"] not in ids:
+            need(False, "unknown or missing execution test_id")
+            continue
+        key = record["test_id"]
+        need(record.get("plan_digest") == expected, key + ": stale execution result")
+        for field in ("observed", "evidence", "version"):
+            need(nonblank(record.get(field)), key + ": missing " + field)
+        status = record.get("status")
+        need(status in ("PASS", "FAIL", "NOT TESTED", "N/A"), key + ": invalid status")
+        when = timestamp(record.get("time"))
+        previous = latest.get(key)
+        need(when is not None and approved_at is not None and when >= approved_at
+             and (not previous or previous[0] is None or when >= previous[0]), key + ": invalid or out-of-order result time")
+        latest[key] = (when, status)
+    for key in sorted(ids):
+        need(latest.get(key, (None, None))[1] == "PASS", key + ": missing passing result")
+
+
+def validate(plan, catalog, require_approval=False, draft=False, verify_results=False):
     errors = []
     def need(ok, message):
         if not ok:
@@ -24,26 +110,45 @@ def validate(plan, catalog, require_approval=False, draft=False):
             errors.append(key + ": expected object")
             return {}
         return val
-    def nonblank(value):
-        return isinstance(value, str) and bool(value.strip())
-    need(plan.get("schema_version") == 4, "schema version must be 4")
+    require_approval = require_approval or verify_results
+    need(plan.get("schema_version") == TEMPLATE["schema_version"], "plan schema mismatch, see migration policy")
     need(plan.get("catalog_version") == catalog["catalog_version"], "catalog version mismatch")
     if draft:
         need(not require_approval, "draft cannot authorize application")
         need(plan.get("mode") in (None, "create", "audit", "repair", "extend", "collaboration"), "invalid draft mode")
         for key in ("preferences", "permissions", "capabilities", "scenario_overrides", "professional_modules", "limits", "orchestration", "action_constraints"):
             mapping(plan, key)
-        for key in ("domains", "blockers", "approved_routes", "tests", "checkpoints", "execution_records", "native_capabilities"):
+        for key in ("domains", "blockers", "approved_routes", "tests", "checkpoints", "execution_records", "native_capabilities", "proposed_changes", "rollback", "role_questions"):
             need(isinstance(plan.get(key), list), key + ": expected list")
         return errors
     need(plan.get("mode") in ("create", "audit", "repair", "extend", "collaboration"), "invalid mode")
     blockers = plan.get("blockers")
     need(isinstance(blockers, list) and not blockers, "unresolved blockers: disable/defer affected scope or resolve before application")
-    for key in ("tests", "checkpoints", "execution_records", "native_capabilities"):
+    test_ids = check_changes(plan, need)
+    for key in ("tests", "checkpoints", "execution_records", "native_capabilities", "role_questions", "rollback"):
         need(isinstance(plan.get(key), list), key + ": expected list")
     need(type(plan.get("revision")) is int and plan["revision"] > 0, "invalid revision")
     need(plan.get("role") in catalog["roles"], "invalid role")
-    need(isinstance(plan.get("target_slug"), str) and re.fullmatch(r"[a-z0-9][a-z0-9-]*", plan["target_slug"]) is not None, "invalid target slug")
+    names = catalog["profile_ids"]
+    def valid_profile(name):
+        if not isinstance(name, str) or not re.fullmatch(names["pattern"], name) or name in names["reserved"]:
+            return False
+        # The standalone check is a portable subset. The installed runtime owns
+        # additional reserved system names. Always check the live target before applying.
+        try:
+            from hermes_cli.profiles import validate_profile_name
+        except ImportError:
+            return True
+        try:
+            validate_profile_name(name)
+        except ValueError:
+            return False
+        return True
+
+    target_slug = plan.get("target_slug")
+    need(valid_profile(target_slug), "invalid or reserved target slug")
+    if plan.get("mode") == "create":
+        need(target_slug not in names["existing_only"], "built-in profile already exists")
     for key in ("owner_ref", "mission"):
         need(isinstance(plan.get(key), str) and bool(plan[key].strip()), "missing " + key)
     axes = {a["id"]: a for a in catalog["axes"]}
@@ -108,7 +213,7 @@ def validate(plan, catalog, require_approval=False, draft=False):
     if plan.get("role") == "reviewer":
         need(perms.get("write") in ("deny", "ask"), "reviewer cannot have unconditional write authority")
     mandatory = {"reviewer":"review", "operator":"operations", "orchestrator":"coordination"}
-    if plan.get("role") in mandatory:
+    if isinstance(plan.get("role"), str) and plan["role"] in mandatory:
         need(mandatory[plan["role"]] in selections, "role-specific module missing")
     for mid, module in selections.items():
         if mid not in modules or not isinstance(module, dict):
@@ -117,11 +222,12 @@ def validate(plan, catalog, require_approval=False, draft=False):
         need(module.get("level") in modules[mid]["levels"], "invalid level " + mid)
         for key in ("scope", "deliverable", "acceptance_test"):
             need(isinstance(module.get(key), str) and bool(module[key].strip()), mid + ": missing " + key)
-        need(isinstance(module.get("tools"), list) and all(isinstance(t, str) for t in module["tools"]), mid + ": tools must be a list")
+        need(isinstance(module.get("tools"), list) and all(map(nonblank, module["tools"])), mid + ": tools must be a list")
     if "review" in selections and "development" in selections:
         review = selections["review"]
         if isinstance(review, dict):
             need(review.get("independence") == "separate_artifacts_or_reassign", "review and development require independent assignment")
+    routed_modes = set()
     routes = plan.get("approved_routes")
     need(isinstance(routes, list), "approved_routes must be list")
     if isinstance(routes, list):
@@ -135,9 +241,17 @@ def validate(plan, catalog, require_approval=False, draft=False):
             for key in ("caller", "target", "task_scope", "data_scope", "owner_authorization_ref"):
                 need(isinstance(r.get(key), str) and bool(r[key].strip()), "route missing " + key)
             caller, target = r.get("caller"), r.get("target")
+            need(caller == target_slug, "route must belong to the planned caller")
+            mode = r.get("mode")
+            if mode in ("specialist", "peer", "external"):
+                routed_modes.add(mode)
+                if mode == "specialist":
+                    need(valid_profile(target), "invalid specialist profile")
+            else:
+                need(False, "route needs a specialist, peer or external mode")
             if isinstance(caller, str) and isinstance(target, str):
                 need(caller != target, "self route prohibited")
-                key = (caller, target, str(r.get("task_scope")))
+                key = (caller, target, str(mode), str(r.get("task_scope")), str(r.get("data_scope")))
                 need(key not in seen, "duplicate route")
                 seen.add(key)
             if r.get("cross_owner") is True:
@@ -152,7 +266,17 @@ def validate(plan, catalog, require_approval=False, draft=False):
     for key in ("deadline_seconds", "max_model_calls"):
         need(type(limits.get(key)) is int and limits[key] > 0, "invalid " + key)
     domains = plan.get("domains")
-    required = {"mission","type","identity","user_context","communication","decision_style","completion","autonomy","model","workspace","tools","accounts","memory","knowledge","skills","learning","collaboration","orchestration","proactivity","channels","operations","review"}
+    required = {"mission", "type", "identity", "completion", "autonomy", "model", "workspace", "tools", "review"}
+    if capabilities.get("memory") == "consented":
+        required.add("memory")
+    if capabilities.get("learning") != "off":
+        required.add("learning")
+    if capabilities.get("sharing") == "approved" or routed_modes:
+        required.add("collaboration")
+    if perms.get("external_send") == "allow":
+        required.update(("channels", "accounts"))
+    if perms.get("schedule") == "allow":
+        required.add("proactivity")
     seen = set()
     if not isinstance(domains, list):
         errors.append("domains must be a list")
@@ -164,9 +288,12 @@ def validate(plan, catalog, require_approval=False, draft=False):
             did = d["id"]
             need(did not in seen, "duplicate domain " + did)
             seen.add(did)
+            need(did in DOMAINS, "unknown domain " + did)
+            if d.get("status") == "verified default":
+                need(nonblank(d.get("evidence")), "missing default evidence " + did)
             need(d.get("status") in ("answered","verified default","not applicable","deferred"), "unresolved domain " + did)
             need(isinstance(d.get("decision"), str) and bool(d["decision"].strip()), "missing decision " + did)
-        need(required <= seen, "missing required domains")
+        need(DOMAINS <= seen, "missing required domains")
     need(plan.get("semantic_review") == "resolved", "free-text conflict review not resolved")
     orch = mapping(plan, "orchestration")
     strategy = orch.get("strategy")
@@ -208,8 +335,16 @@ def validate(plan, catalog, require_approval=False, draft=False):
     if "active" in effective_strategies:
         need(bool(modes), "active orchestration needs a verified worker mode")
         need(perms.get("delegate") == "allow", "automatic active delegation needs explicit delegate allow")
-    if "specialist" in modes or "peer" in modes:
-        need(isinstance(routes, list) and bool(routes), "profile or peer mode needs approved routes")
+    need(routed_modes == set(modes) & {"specialist", "peer", "external"},
+         "each routed mode needs its own approved route, disabled modes cannot have routes")
+    if modes:
+        required.update(("collaboration", "orchestration"))
+    if plan.get("mode") != "audit":
+        required.update(("skills", "operations"))
+        if isinstance(domains, list):
+            for d in domains:
+                if isinstance(d, dict) and isinstance(d.get("id"), str) and d["id"] in required:
+                    need(d.get("status") in ("answered", "verified default"), "required domain cannot be deferred: " + d["id"])
     need(orch.get("independent_review") in ("consequential", "required", "self_check"), "choose review policy")
     need(orch.get("audit_execution") == "nonblocking_scoped", "audit must be scoped and nonblocking")
     need(orch.get("audit_fallback") in ("defer_optional", "qualified_alternative"), "choose audit fallback")
@@ -235,36 +370,46 @@ def validate(plan, catalog, require_approval=False, draft=False):
         required_native.add("memory")
     if capabilities.get("learning") in ("propose", "approved_low_risk"):
         required_native.add("learning")
+    if plan.get("mode") != "audit":
+        for key, row in by_id.items():
+            if row.get("status") != "enabled":
+                continue
+            if key in allowed_modes or key in ("memory", "learning"):
+                need(key in required_native, "enabled capability conflicts with scope: " + key)
+            test = row.get("test")
+            need(nonblank(test) and test in test_ids, "missing acceptance test for capability: " + key)
     for key in sorted(required_native):
         need(by_id.get(key, {}).get("status") == "enabled", "enabled scope lacks verified native capability inventory: " + key)
     if require_approval:
         need(plan.get("mode") != "audit", "read-only audit cannot authorize live mutation")
-    if require_approval:
         approval = mapping(plan, "approval")
-        need(approval.get("revision") == plan.get("revision"), "approval revision mismatch")
+        need(type(approval.get("revision")) is int and approval["revision"] == plan.get("revision"), "approval revision mismatch")
         need(approval.get("digest") == digest(plan), "approval digest mismatch")
         need(nonblank(approval.get("scope")) and nonblank(approval.get("owner_evidence_ref")), "approval evidence missing")
-        timestamp = approval.get("time")
-        try:
-            when = datetime.fromisoformat(timestamp.replace("Z", "+00:00")) if nonblank(timestamp) else None
-            need(when is not None and when.tzinfo is not None and when.utcoffset() is not None, "approval time must be timezone-aware ISO 8601")
-        except (ValueError, TypeError, OverflowError):
-            need(False, "invalid approval time")
+        when = timestamp(approval.get("time"))
+        need(when is not None, "approval time must be timezone-aware ISO 8601 and not in the future")
+        if verify_results:
+            check_results(plan, test_ids, when, need)
     return errors
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan", type=Path)
-    parser.add_argument("--require-approval", action="store_true")
-    parser.add_argument("--draft", action="store_true", help="Shape-only check; never authorizes application")
+    stage = parser.add_mutually_exclusive_group()
+    stage.add_argument("--require-approval", action="store_true")
+    stage.add_argument("--verify-results", action="store_true", help="Check evidence for the approved plan after application")
+    stage.add_argument("--draft", action="store_true", help="Shape-only check, never authorizes application")
     args = parser.parse_args()
     try:
-        plan = json.loads(args.plan.read_text(encoding="utf-8"))
+        plan = json.loads(args.plan.read_text(encoding="utf-8"), object_pairs_hook=unique_object, parse_constant=invalid_number)
         catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
         if not isinstance(plan, dict):
             raise ValueError("plan must be an object")
-        errors = validate(plan, catalog, args.require_approval, args.draft)
-        print(json.dumps({"valid": not errors, "stage": "draft" if args.draft else ("apply" if args.require_approval else "review"), "errors": errors, "digest": digest(plan)}, ensure_ascii=False))
+        errors = validate(plan, catalog, args.require_approval, args.draft, args.verify_results)
+        label = "draft" if args.draft else "review"
+        if args.require_approval or args.verify_results:
+            label = "results" if args.verify_results else "apply"
+        print(json.dumps({"valid": not errors, "stage": label, "errors": errors, "digest": digest(plan)}, ensure_ascii=False))
         return 1 if errors else 0
     except (OSError, ValueError, TypeError, KeyError) as e:
         print(json.dumps({"valid": False, "errors": [str(e)]}, ensure_ascii=False))

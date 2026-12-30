@@ -13,7 +13,9 @@ For each applicable test record status PASS, FAIL, NOT TESTED or N/A, installed 
 | Isolation | unauthorized profile cannot read canary via file, shell, memory, shared specialist or result channel; actual OS/sandbox boundary checked |
 | Skills | new session discovers and uses intended skill on representative task |
 | Peer messaging | authorized request/reply correlates to ID and owner; forbidden route rejected |
-| Automatic delegation | ordinary request without specialist name routes correctly; simple task stays direct |
+| Automatic delegation | simple request stays direct, composite request routes without naming a worker, forbidden target is refused, original thread receives exactly one integrated answer |
+| Routing evidence | correlate requested role, actual backend, selected label, provider/model, fallback, tools, task ID and returned artifact where visible. Mark unavailable fields unobserved |
+| Parallel execution | use two independent synthetic jobs. Confirm overlapping start/end intervals and separate workspaces. Check a successful sibling survives one failure. Distinguish background acceptance from final delivery |
 | Shared specialist | two callers use same role; workspace, inputs and results isolated |
 | Queue | dependency order, duplicate claim, cancellation, restart, failure and delivery tested if enabled |
 | Limits | finite depth, cycle detection, concurrency, deadline, retry and cost enforcement observed |
@@ -25,13 +27,23 @@ For each applicable test record status PASS, FAIL, NOT TESTED or N/A, installed 
 
 Required test failures block affected functionality; leave it disabled or supervised. NOT TESTED is not PASS. Report whether the profile is ready for its approved scope, ready with limited capabilities, or blocked. No claim of perfect personalization or guaranteed compliance.
 
+## Recording results
+
+After applying a change, append one entry per attempt to execution_records. Use the approved plan digest, test ID, runtime version, timezone-aware observation time, status, observed behavior and a private redacted evidence reference. Keep earlier failures when a later retry succeeds. Example shape:
+
+```json
+{"test_id":"discover","plan_digest":"<approved digest>","version":"<installed version>","time":"2026-01-02T09:00:00+09:00","status":"PASS","observed":"The selected profile opened the reference and followed the brief","evidence":"session-01"}
+```
+
+Run `python3 scripts/validate_plan.py PLAN --verify-results`. This repeats approval checks and requires the latest recorded outcome for every planned test to be PASS. Observations must match the approved digest and follow approval in time. Keep optional or N/A cases outside the required set. Do not delete failed checks or silently downgrade scope. Record incomplete scope explicitly, preserve unaffected work, and re-plan any changed scope. Inspect evidence yourself before reporting verified behavior.
+
 ## Profile review
 Compare current behavior with owner-approved examples, inspect drift in configuration and skills, check stale memory and unauthorized sharing, and propose focused changes. Do not treat model-generated summaries as proof. Re-run impacted tests after any change.
 
-## v0.4 targeted checks
+## Targeted checks
 Test that ordinary requests discover and use relevant native skills, not just see their names. Seed missing requirements, unsupported assumptions and a regression; reviewer receives original requirements and artifact, independently identifies issues, returns evidence; parent proceeds on unaffected task while review is pending. Verify unavailable reviewer produces explicit pending/limited status, not fabricated PASS or repeated waits. Test a newly authorized expert is discovered, denied routes remain denied, and learning goes to the proper skill or memory. Test blank approval, blockers, changed preflight evidence, action restriction conflicts, invalid mode, draft/apply distinction, and post-approval execution logging. Test the official installer and skill availability in a fresh session. No requirement for every optional skill or reviewer to be enabled before unrelated work.
 
-## v0.5 lifecycle acceptance examples
+## Lifecycle acceptance examples
 Use small representative fixtures proportionate to the changed scope, not a mandatory audit of each daily task. Record evidence in existing native records when available and authorized.
 - Minimal setup: defer optional style axes, confirm delegation and all required scope/permissions; no deferred rule is rendered and no optional capability becomes enabled. Later focused change preserves unrelated settings and invalidates prior plan approval for the revised scope.
 - Outcome ownership: seed one failed worker and one successful sibling. Parent preserves successful output, reconciles uncertain side effects, tries an authorized useful alternative within limits, validates integrated result and delivers it or names exact remaining blocker.

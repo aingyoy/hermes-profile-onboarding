@@ -24,11 +24,15 @@ Inspect installed features and help before choosing. Advanced Delegation, profil
 - Avoid recursive messaging: ignore self-originated or already handled events; replies must correlate to task IDs; cap exchanges; terminal status stops auto-replies. Do not enable all bot messages indiscriminately.
 - Re-evaluate caller/target capabilities after profile addition, skill update or model change. New profiles are discoverable candidates, not automatically authorized.
 
+## Route records
+
+Keep one caller's outbound routes in each plan. For each enabled specialist, peer or external mode, include at least one matching approved_routes entry. Record mode, caller (the plan's target_slug), target, task_scope, data_scope, owner_authorization_ref and a boolean cross_owner. For different owners require isolation_verified, approved sharing and evidence from both parties. A separate return message is correlated to the original task, never implicit permission to start a new one. For transient work or a durable queue, confirm the installed tool or dispatch policy in native_capabilities. Validate actual runtime restrictions for all modes. Check the combined graph for loops before enabling cooperating profiles.
+
 ## Always-loaded rules
 Place concise routing criteria and ownership policy in a verified loaded context for each caller. Keep detailed procedure in the relevant skill. Configure actual routing, permissions, budget and execution limits using supported settings or enforced controls. An optional skill alone cannot guarantee automatic cooperation.
 
 ## Acceptance scenarios
 Ask each personal assistant in natural language for the same specialist task without naming the specialist. Check both route to the same specialist role, but inputs/results stay isolated. Test permitted peer request, denied private request, simultaneous jobs, duplicate ID, cycle, timeout, cancellation, restart and correct return channel as applicable. Disable features that fail required security or delivery tests.
 
-## v0.4 reviewer integration
+## Reviewer integration
 Review is a specialist capability independent from execution. Discover eligible existing reviewer profiles, qualified specialists, or transient workers; future profile registration includes actual skills, authorized callers, test evidence and review perspectives. Findings are advisory except verified blocking defects in the specific action/artifact; the parent owns prioritization and continues unaffected work. Start with flat depth 1. Never hardcode legacy Kanban skills: current versions may inject KANBAN_GUIDANCE natively.
