@@ -1,0 +1,155 @@
+{
+  "schema_version": 2,
+  "mode": null,
+  "owner_ref": null,
+  "target_slug": null,
+  "role": null,
+  "mission": null,
+  "revision": 1,
+  "domains": [
+    {
+      "id": "mission",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "type",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "identity",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "user_context",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "communication",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "decision_style",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "completion",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "autonomy",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "model",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "workspace",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "tools",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "accounts",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "memory",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "knowledge",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "skills",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "learning",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "collaboration",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "orchestration",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "proactivity",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "channels",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "operations",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "id": "review",
+      "status": "unanswered",
+      "decision": null,
+      "evidence": null
+    }
+  ],
+  "role_questions": [],
+  "approved_routes": [],
+  "proposed_changes": [],
+  "checkpoints": [],
+  "approval": {
+    "revision": null,
+    "scope": null,
+    "time": null
+  },
+  "tests": [],
+  "blockers": [],
+  "rollback": []
+}
