@@ -240,8 +240,9 @@
           "label": "복합 업무는 병렬·전문가 활용 우선"
         }
       ],
-      "default": "B",
-      "custom_allowed": true
+      "default": "C",
+      "custom_allowed": true,
+      "note": "C is recommended for complex personal assistants and coordinators when delegation is authorized and verified. A/B/C map to direct_first/balanced/active. Custom requires a canonical strategy. Scenario overrides inherit this mapping. No choice grants permissions."
     },
     {
       "id": "teaching",
