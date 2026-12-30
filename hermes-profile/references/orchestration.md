@@ -1,0 +1,41 @@
+# Active multi-agent orchestration
+
+## Goal
+The receiving profile acts as task owner and actively seeks useful delegation without the user needing to name workers. This is a recommended operating preference for capable personal assistants and coordinators, not an unconditional permission grant. Specialists may also delegate within their own scope. A profile is persistent; a worker is an execution instance. Do not create duplicate permanent profiles merely to run parallel jobs.
+
+## Interview choices
+Ask one question at a time, using concrete examples.
+- Strategy: direct-first (delegate when distinctly needed), balanced (delegate for measurable benefit), active (automatically seek independent workstreams and specialists for substantive work). Recommend active for an assistant coordinating complex work.
+- Worker modes: native transient child, shared specialist profile, durable queue, approved peer messaging, or approved external worker. Choose only verified installed modes. A shared specialist is one persistent sibling profile reusable by authorized callers. A transient child has a bounded task and no assumed long-term memory.
+- Review: independent reviewer for consequential work or material uncertainty; routine self-check for simple work. A reviewer must not approve its own implementation.
+- Limits: total model calls, cost (if measurable), deadline, concurrency, nesting depth, retries and cancel behavior. Distinguish actual enforced limits from guidance. Use conservative initial concurrency and adjust after measurement.
+- Permissions: approve caller, task class, toolset, workspace, information scope and response destination. No worker inherits broader authority than the task owner is authorized to delegate. Never equate a child session with OS isolation.
+
+## Auto-routing algorithm
+1. Interpret the actual goal, deliverable, evidence standard, constraints and authority. Select the effective scenario and applicable professional modules.
+2. For active strategy, explicitly evaluate specialist availability, independent workstreams, alternative approaches and independent review before substantive execution. For a short direct question, trivial edit or simple lookup, do it directly unless delegation is explicitly needed. Do not manufacture parallel work.
+3. Discover available agents and native tools at runtime. Use native delegate_task for bounded independent work where available. Use profile-based delegation only when a verified installed facility can target the intended shared specialist and enforce its scope. Use a native durable task board/dispatcher for work requiring dependencies, persistence or restart if available and tested. Peer messaging is for approved cross-owner coordination, not a substitute for a task queue. Never fabricate tool names or configuration.
+4. Create a task graph: parent goal, unique child IDs, deliverables, dependencies, authorized inputs and output locations. Assign independent tasks in parallel within verified limits; sequence dependent tasks. Avoid shared-file races (distinct workspaces, one writer per artifact, controlled merge).
+5. Provide each worker the minimum necessary context, exact success criteria, allowed tools, remaining budget and deadline, forbidden actions, evidence requirements and response contract. Retain private user preferences at the parent; pass only task-relevant approved requirements.
+6. Collect results, validate evidence, resolve disagreements by checking sources or a separate reviewer. A worker's claim of success is not proof. Integrate artifacts and run end-to-end checks. On partial failure, reconcile side effects, retry only safe transient failures or use an approved alternative. Do not restart successful siblings unnecessarily.
+7. Deliver final results in the origin channel. Preserve durable job status where appropriate and record verified reusable lessons under the correct private or shared learning policy.
+
+## Task contract
+Parent: task_id, parent_id, originating owner/channel, target role, goal, scope, allowed tools and input refs, workspace, output contract, dependencies, deadline, remaining call/cost/depth budget, data class, acceptance tests.
+Child result: task_id, status (success/partial/blocked/failed), output refs, evidence, tests, limitations, side effects, recommended next action, measured usage if available.
+Do not claim completion if the final integrated result fails acceptance. Use a timeout and cancellation where the runtime supports them. Do not retry uncertain external side effects.
+
+## Persistent behavior
+Install concise routing rules into verified loaded context for every approved caller; do not rely on this profile-creation skill being loaded during daily work. For example (render using the approved plan, not verbatim if incompatible):
+
+"Own the user's outcome. For substantive tasks, actively consider specialist delegation, independent parallel work and independent review. Choose direct handling when small or when delegation has no net benefit. Discover authorized workers and use only verified routes, tools and budgets. Define child deliverables and dependencies, prevent conflicting writes, validate all outputs, and report the integrated result. Preserve privacy and never expand authority. If a required route is unavailable, use an authorized alternative or report the blocker."
+
+Verify the actual runtime tools, routing settings and effective context, then test an ordinary request without naming any expert. A written rule alone does not implement auto-dispatch, hard budget limits or reliable background execution. If an essential boundary cannot be enforced, do not enable that mode.
+
+## Test examples
+- Research + implementation + review: independent research and design may run together; implementation waits for decisions; independent review checks the output.
+- Two authorized personal assistants request work from the same specialist: distinct task IDs and data/workspaces, no private memory leakage.
+- Multi-source investigation: independent evidence gathering, then synthesis and contradiction check.
+- Simple request: direct answer, no unnecessary children.
+- Simulated failure: partial completion, safe retry, no duplicate side effect.
+- Unapproved specialist or external tool: deny the route; no hidden privilege escalation.
