@@ -138,6 +138,31 @@ def validate(plan, catalog, require_approval=False):
             need(isinstance(d.get("decision"), str) and bool(d["decision"].strip()), "missing decision " + did)
         need(required <= seen, "missing required domains")
     need(plan.get("semantic_review") == "resolved", "free-text conflict review not resolved")
+    orch = mapping(plan, "orchestration")
+    strategy = orch.get("strategy")
+    need(strategy in ("direct_first", "balanced", "active"), "choose orchestration strategy")
+    modes = orch.get("enabled_modes")
+    verified = orch.get("verified_modes")
+    allowed_modes = {"transient", "specialist", "durable_queue", "peer", "external"}
+    if not isinstance(modes, list) or not all(isinstance(m, str) for m in modes):
+        errors.append("invalid enabled worker modes")
+        modes = []
+    if not isinstance(verified, list) or not all(isinstance(m, str) for m in verified):
+        errors.append("invalid verified worker modes")
+        verified = []
+    need(set(modes) <= allowed_modes, "unknown worker mode")
+    need(set(modes) <= set(verified), "enabled worker mode is not verified")
+    need(len(modes) == len(set(modes)), "duplicate worker mode")
+    if modes:
+        need(perms.get("delegate") in ("ask", "allow"), "worker modes need delegation permission")
+        need(type(limits.get("max_depth")) is int and limits["max_depth"] > 0, "workers require positive depth")
+        need(isinstance(orch.get("persistent_context_ref"), str) and bool(orch["persistent_context_ref"].strip()), "worker mode needs planned loaded routing context")
+    if strategy == "active":
+        need(bool(modes), "active orchestration needs a verified worker mode")
+        need(perms.get("delegate") == "allow", "automatic active delegation needs explicit delegate allow")
+    if "specialist" in modes or "peer" in modes:
+        need(isinstance(routes, list) and bool(routes), "profile or peer mode needs approved routes")
+    need(orch.get("independent_review") in ("consequential", "required", "self_check"), "choose review policy")
     if require_approval:
         approval = mapping(plan, "approval")
         need(approval.get("revision") == plan.get("revision"), "approval revision mismatch")
