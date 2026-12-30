@@ -26,6 +26,7 @@ def sample():
     for a in CAT["axes"]:
         p["preferences"][a["id"]] = {"choice":"B","status":"confirmed"}
     p["orchestration"].update(strategy="balanced", independent_review="consequential")
+    p["native_capabilities"] = [{"id":"skills","status":"enabled","evidence":"synthetic discovery","test":"skill discovery fixture"}]
     return p
 
 def active():
@@ -34,6 +35,7 @@ def active():
     p["permissions"]["delegate"] = "allow"
     p["orchestration"].update(strategy="active", enabled_modes=["transient"],
                               verified_modes=["transient"], persistent_context_ref="verified-workspace/AGENTS.md")
+    p["native_capabilities"].append({"id":"transient","status":"enabled","evidence":"synthetic discovery","test":"worker fixture"})
     return p
 
 class PlanTests(unittest.TestCase):
@@ -141,6 +143,14 @@ class PlanTests(unittest.TestCase):
         p = sample()
         p["orchestration"]["audit_execution"] = "global_block"
         self.assertTrue(v.validate(p, CAT))
+    def test_native_inventory_missing(self):
+        p = active()
+        p["native_capabilities"] = p["native_capabilities"][:1]
+        self.assertTrue(any("transient" in e for e in v.validate(p, CAT)))
+    def test_native_inventory_deferred_optional(self):
+        p = sample()
+        p["native_capabilities"].append({"id":"external","status":"deferred","evidence":"not requested"})
+        self.assertEqual(v.validate(p, CAT), [])
     def test_catalog_mismatch(self):
         p = sample()
         p["catalog_version"] = "obsolete"

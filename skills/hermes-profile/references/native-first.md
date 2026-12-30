@@ -7,12 +7,12 @@ Use the installed version and target profile as source of truth. Start from Herm
 | Configure/extend Hermes | bundled hermes-agent; official hermes-agent-skill-authoring for relevant authored skills |
 | Research and verification | grounded-citations; web_search/web_extract; domain skills when needed |
 | Development | test-driven-development, systematic-debugging, requesting-code-review; codebase-inspection; optional subagent-driven-development when appropriate |
-| Independent audit | requesting-code-review for code; qualified specialist and native delegate_task, not a new mandatory auditor |
-| Parallel work and handoff | delegate_task; native Kanban/dispatcher and injected worker guidance where present; older kanban-worker/orchestrator skills only when discovered; verified profile-based delegation or external agent skills when needed |
+| Independent audit | requesting-code-review for code; sdlc-review for an actual Kanban review lane with the matching lifecycle; qualified specialist and native delegate_task, not a new mandatory auditor |
+| Parallel work and handoff | delegate_task; native Kanban/dispatcher and injected worker guidance where present; older kanban-worker/orchestrator skills only when discovered; verified profile-based delegation or bundled codex / claude-code skills when their authorized CLI and account are available |
 | Memory and learning | memory, session search, skill_manage, native curator, approval and locks if supported |
 | Recurring tasks | cronjob, gateway and native delivery controls; enable only agreed schedules |
 | Knowledge | scoped sources and native search; optional llm-wiki if useful, no required notes/RAG app |
-| Recovery and changes | native checkpoints/rollback when available; systematic-debugging; verified backup/restore |
+| Recovery and changes | native checkpoints/rollback and doctor when available; systematic-debugging; verified backup/restore |
 
 For every relevant capability record source, installed version/evidence, required tools, disposition (enabled, deferred, unavailable, not applicable), and representative behavioral test in native_capabilities. Select and load existing skills before creating custom equivalents. Install only approved missing skills using `hermes skills inspect` and `hermes skills install` with verified source identifiers; use native update/audit/curator controls. Keep default skills unless owner explicitly removes them. Do not force restore modified bundled skills or bypass locks, scans, or approval. Profile distribution install is not a replacement for installing one skill.
 
@@ -26,3 +26,7 @@ Official references (check installed version):
 - https://hermesagent.com/docs/user-guide/features/memory
 - https://hermesagent.com/docs/reference/profile-commands
 - https://hermesagent.com/docs/user-guide/features/context-files
+
+For complex planning use native /plan where supported. For learned workflows prefer native /learn or skill_manage; for review use the existing curator lifecycle rather than a new mandatory polling service. Native Kanban review lane semantics take precedence when an artifact explicitly requires that lane; avoid adding another review queue. Consult https://hermesagent.com/docs/user-guide/features/curator and https://hermesagent.com/docs/reference/slash-commands for installed-version compatibility.
+
+Record native_capabilities as objects with id, status, evidence and test (nonblank strings for evidence/test). Required inventory IDs: skills (always), memory when enabled, learning when enabled, plus each enabled worker mode (transient, specialist, durable_queue, peer, external). Enabled rows must correspond to discovered capability and a planned representative test, not an unobserved claim of runtime PASS. If a mode is unavailable, keep it disabled and record its deferral; do not block unrelated scopes or install optional capabilities indiscriminately.

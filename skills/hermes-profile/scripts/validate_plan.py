@@ -209,6 +209,27 @@ def validate(plan, catalog, require_approval=False, draft=False):
     if orch.get("independent_review") == "required":
         need(bool(modes), "required independent review needs a worker mode")
         need(perms.get("delegate") in ("ask", "allow"), "required independent review needs delegation authority")
+    inventory = plan.get("native_capabilities")
+    by_id = {}
+    if isinstance(inventory, list):
+        for item in inventory:
+            if not isinstance(item, dict) or not nonblank(item.get("id")):
+                errors.append("invalid native capability record")
+                continue
+            key = item["id"]
+            need(key not in by_id, "duplicate native capability: " + key)
+            by_id[key] = item
+            need(item.get("status") in ("enabled", "deferred", "unavailable", "not applicable"), "invalid native disposition: " + key)
+            need(nonblank(item.get("evidence")), "missing capability evidence: " + key)
+            if item.get("status") == "enabled":
+                need(nonblank(item.get("test")), "missing capability test: " + key)
+    required_native = {"skills"} | set(modes)
+    if capabilities.get("memory") == "consented":
+        required_native.add("memory")
+    if capabilities.get("learning") in ("propose", "approved_low_risk"):
+        required_native.add("learning")
+    for key in sorted(required_native):
+        need(by_id.get(key, {}).get("status") == "enabled", "enabled scope lacks verified native capability inventory: " + key)
     if require_approval:
         need(plan.get("mode") != "audit", "read-only audit cannot authorize live mutation")
     if require_approval:
