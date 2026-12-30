@@ -1,0 +1,33 @@
+# Personalization and learning
+
+Personalization is an ongoing feedback loop, not a large biography. Derive durable behavior from confirmed preferences and concrete examples. Do not treat a single situational choice as a permanent preference.
+
+## Interview dimensions
+Ask relevant questions separately: typical workday and repeated tasks; short/long-term goals; preferred order of information; expected depth and technical vocabulary; decision tradeoffs; uncertainty and source requirements; whether to challenge assumptions; preferred examples and output formats; when to report progress; when to ask vs act; languages and accessibility; unwanted behavior; how to handle recurring mistakes. Ask the owner which facts should persist. Confirm preferences as behavioral rules with an example and an exception.
+
+## Destination map
+| Information | Destination (verify actual runtime path) |
+|---|---|
+| Stable agent mission, identity and enduring behavior | SOUL.md or confirmed always-loaded identity context |
+| User's stable preferences and consented user facts | USER.md in native memory location |
+| Verified durable environment facts and lessons | MEMORY.md in native memory location |
+| Workspace/project process and acceptance criteria | AGENTS.md where loading is verified |
+| Reusable workflow or skill | SKILL.md plus referenced procedures/tests |
+| Detailed domain knowledge, evidence and sources | approved scoped knowledge store; no compulsory RAG product |
+| Current task state, deadlines, dependencies | native queue/task/session record, not permanent memory |
+| Actual permissions, model, tools, budgets, routes | supported config and enforced external controls |
+
+Do not duplicate all policy in every file. Keep always-loaded context concise; use retrieval for detail. Respect native memory limits. Preserve facts from an existing profile unless the owner corrects or removes them.
+
+## Learning loop
+1. Observe explicit feedback, tested outcome or repeated pattern. Store minimal evidence in the proper owner scope.
+2. Classify: one-off correction, stable preference, durable fact, project process, reusable skill, or permission/policy change. Ask confirmation for ambiguous or sensitive persistence.
+3. Propose minimal change with old/new behavior, evidence, scope, risk, destination and test. Only auto-apply reversible low-risk changes expressly authorized by the owner. Do not auto-expand privileges, cost limits, external sharing, identity or safety policy.
+4. Validate on synthetic examples, including a regression and an exception. If failed, roll back the exact change; preserve useful unrelated learning.
+5. Shared skill proposals must remove names, personal context, secrets, paths and task content. Separate domain learning from caller-specific information. Owner-approved shared changes need version history and independent review when impact is significant.
+6. Confirm the actual next session loads or retrieves the change. Do not claim self-improvement from a note alone.
+
+## Example
+A user asks for a conclusion first repeatedly and confirms it as a durable preference: store that preference in USER.md. A verified repeatable research method belongs in a skill; a private research subject does not. A failed one-time job belongs in its task record unless it yields a validated general lesson.
+
+Support targeted memory review/correction/removal through native mechanisms. Explain what is removed, where copies remain, and what was actually verified. Do not commit interview answers, memory or credentials to public Git.
