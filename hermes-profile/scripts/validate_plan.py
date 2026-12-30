@@ -157,7 +157,22 @@ def validate(plan, catalog, require_approval=False):
         need(perms.get("delegate") in ("ask", "allow"), "worker modes need delegation permission")
         need(type(limits.get("max_depth")) is int and limits["max_depth"] > 0, "workers require positive depth")
         need(isinstance(orch.get("persistent_context_ref"), str) and bool(orch["persistent_context_ref"].strip()), "worker mode needs planned loaded routing context")
-    if strategy == "active":
+    strategy_map = {"A": "direct_first", "B": "balanced", "C": "active"}
+    def strategy_for(pref):
+        if not isinstance(pref, dict):
+            return None
+        if pref.get("choice") == "custom":
+            return pref.get("strategy")
+        return strategy_map.get(pref.get("choice"))
+    base_strategy = strategy_for(prefs.get("delegation"))
+    need(base_strategy == strategy, "delegation preference and orchestration strategy disagree")
+    effective_strategies = [strategy]
+    for scenario, overrides in mapping(plan, "scenario_overrides").items():
+        if isinstance(overrides, dict) and "delegation" in overrides:
+            selected = strategy_for(overrides["delegation"])
+            need(selected in strategy_map.values(), scenario + ": custom delegation needs canonical strategy")
+            effective_strategies.append(selected)
+    if "active" in effective_strategies:
         need(bool(modes), "active orchestration needs a verified worker mode")
         need(perms.get("delegate") == "allow", "automatic active delegation needs explicit delegate allow")
     if "specialist" in modes or "peer" in modes:
