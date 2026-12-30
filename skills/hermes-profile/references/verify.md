@@ -30,3 +30,14 @@ Compare current behavior with owner-approved examples, inspect drift in configur
 
 ## v0.4 targeted checks
 Test that ordinary requests discover and use relevant native skills, not just see their names. Seed missing requirements, unsupported assumptions and a regression; reviewer receives original requirements and artifact, independently identifies issues, returns evidence; parent proceeds on unaffected task while review is pending. Verify unavailable reviewer produces explicit pending/limited status, not fabricated PASS or repeated waits. Test a newly authorized expert is discovered, denied routes remain denied, and learning goes to the proper skill or memory. Test blank approval, blockers, changed preflight evidence, action restriction conflicts, invalid mode, draft/apply distinction, and post-approval execution logging. Test the official installer and skill availability in a fresh session. No requirement for every optional skill or reviewer to be enabled before unrelated work.
+
+## v0.5 lifecycle acceptance examples
+Use small representative fixtures proportionate to the changed scope, not a mandatory audit of each daily task. Record evidence in existing native records when available and authorized.
+- Minimal setup: defer optional style axes, confirm delegation and all required scope/permissions; no deferred rule is rendered and no optional capability becomes enabled. Later focused change preserves unrelated settings and invalidates prior plan approval for the revised scope.
+- Outcome ownership: seed one failed worker and one successful sibling. Parent preserves successful output, reconciles uncertain side effects, tries an authorized useful alternative within limits, validates integrated result and delivers it or names exact remaining blocker.
+- Growth/holdout: improvement succeeds on target case but worsens an untouched core preference or acceptance case; do not promote it. Roll back the exact change and retain unaffected learning.
+- Professional performance: compare real or synthetic task outcomes against explicit rubric and independent evidence; role label and self-report alone cannot certify competence.
+- Worker routing: select a qualified authorized worker for the task; reject a high-scoring unauthorized route; handle a new worker with a bounded low-risk trial only when justified.
+- Model change: run scoped baseline and holdout cases on new model before relying on changed capabilities; preserve verified fallback or disable affected scope if failed.
+- Context hygiene: consolidate conflicting/duplicate rules under authorized change, verify actual loaded context and keep original owner intent; no additional recurring service.
+- Blind-spot review: seed a missing requirement; independent reviewer identifies it, parent continues unrelated work and updates a targeted existing test or skill only after evidence and approval as required.

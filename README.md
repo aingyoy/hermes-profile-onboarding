@@ -1,4 +1,4 @@
-# Hermes Profile Skill v0.4.0
+# Hermes Profile Skill v0.5.0
 
 범용 Hermes 프로필 설계·개인화·전문 업무·자율 협업 스킬. 12개 독립 행동 성향, 8개 전문 모듈, 22개 설정 영역을 상황별로 조합합니다. 기존 서버나 특정 모델에 종속되지 않습니다.
 
@@ -16,7 +16,8 @@ hermes skills install aingyoy/hermes-profile-onboarding/hermes-profile
 - 공식 Hermes 스킬·메모리·위임·Kanban·Curator·Cron을 먼저 탐색하고 관련 기능만 활용.
 - 적극 위임 권장, 권한은 별도 승인, 최초 위임 깊이 1로 시작.
 - 독립 검토를 별도 에이전트에게 맡겨 실행과 병행; 영향받지 않은 업무를 멈추지 않음.
-- 개인화와 전문성을 분리하고 상충하는 설정을 검사.
+- 개인화와 전문성을 분리하고 상충하는 설정을 검사. 선택적 성향은 명시적으로 보류하고 핵심 범위부터 사용.
+- 업무 결과까지 책임지고, 실제 성과·독립 검토를 근거로 성장하며 기존 능력의 퇴행을 방지. 모델 교체와 워커 선택도 검증 근거 중심.
 - 승인 전 증거는 해시로 고정하고 실행 후 결과는 별도 기록.
 - 상세 지침은 단계별로 로딩. 개인 정보 및 인증은 공개 Git에 저장하지 않음.
 
@@ -35,6 +36,7 @@ draft는 형식 검사만 수행하며 적용 권한이 아닙니다. 실제 승
 - [비차단형 독립 검토](skills/hermes-profile/references/nonblocking-audit.md)
 - [오케스트레이션](skills/hermes-profile/references/orchestration.md)
 - [개인화](skills/hermes-profile/references/dimensions.md)
+- [운영·성장·퇴행 방지](skills/hermes-profile/references/lifecycle.md)
 - [변경 기록](CHANGELOG.md)
 
 이 스킬은 프로필 구성 절차와 검증 도구이며 독자적인 실행기, 보안 엔진, 큐가 아닙니다. 공식 문서: https://hermesagent.com/docs

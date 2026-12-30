@@ -48,12 +48,16 @@ def validate(plan, catalog, require_approval=False, draft=False):
         need(isinstance(plan.get(key), str) and bool(plan[key].strip()), "missing " + key)
     axes = {a["id"]: a for a in catalog["axes"]}
     prefs = mapping(plan, "preferences")
-    def choice(axis, val, where):
+    def choice(axis, val, where, allow_deferred=False):
         if axis not in axes:
             errors.append(where + ": unknown axis " + str(axis))
             return
         if not isinstance(val, dict):
             errors.append(where + ": expected choice object")
+            return
+        if val.get("status") == "deferred":
+            need(allow_deferred and axis != "delegation", where + ": this preference cannot be deferred")
+            need("choice" in val and val["choice"] is None and not any(k in val for k in ("rule", "example", "strategy")), where + ": deferred preference must have null choice and no rule")
             return
         need(val.get("status") == "confirmed", where + ": preference not confirmed")
         option = val.get("choice")
@@ -67,7 +71,7 @@ def validate(plan, catalog, require_approval=False, draft=False):
         if axis not in prefs:
             errors.append("missing preference " + axis)
     for axis, val in prefs.items():
-        choice(axis, val, "base." + axis)
+        choice(axis, val, "base." + axis, allow_deferred=True)
     for scenario, overrides in mapping(plan, "scenario_overrides").items():
         need(scenario in catalog["scenarios"], "unknown scenario " + scenario)
         if not isinstance(overrides, dict):
@@ -177,6 +181,8 @@ def validate(plan, catalog, require_approval=False, draft=False):
         errors.append("invalid verified worker modes")
         verified = []
     need(set(modes) <= allowed_modes, "unknown worker mode")
+    need(set(verified) <= allowed_modes, "unknown verified worker mode")
+    need(len(verified) == len(set(verified)), "duplicate verified worker mode")
     need(set(modes) <= set(verified), "enabled worker mode is not verified")
     need(len(modes) == len(set(modes)), "duplicate worker mode")
     if modes:
@@ -189,7 +195,8 @@ def validate(plan, catalog, require_approval=False, draft=False):
             return None
         if pref.get("choice") == "custom":
             return pref.get("strategy")
-        return strategy_map.get(pref.get("choice"))
+        option = pref.get("choice")
+        return strategy_map.get(option) if isinstance(option, str) else None
     base_strategy = strategy_for(prefs.get("delegation"))
     need(base_strategy == strategy, "delegation preference and orchestration strategy disagree")
     effective_strategies = [strategy]

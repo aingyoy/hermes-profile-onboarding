@@ -44,6 +44,35 @@ class PlanTests(unittest.TestCase):
     def test_blank(self):
         p = json.loads((ROOT / "skills/hermes-profile/templates/profile-plan.json").read_text(encoding="utf-8"))
         self.assertTrue(v.validate(p, CAT))
+    def test_deferred_optional_preferences(self):
+        p = sample()
+        for axis in p["preferences"]:
+            if axis != "delegation":
+                p["preferences"][axis] = {"choice": None, "status": "deferred"}
+        self.assertEqual(v.validate(p, CAT), [])
+        p["approval"] = {"revision":p["revision"],"digest":v.digest(p),"scope":"synthetic limited profile","time":"2026-12-31T00:00:00Z","owner_evidence_ref":"synthetic"}
+        self.assertEqual(v.validate(p, CAT, True), [])
+        p["preferences"]["tone"] = {"choice":"A","status":"confirmed"}
+        self.assertTrue(v.validate(p, CAT, True))
+    def test_deferred_preference_conflicts(self):
+        for entry in ({"choice":"A","status":"deferred"}, {"choice":None,"status":"deferred","rule":"hidden"}, {"status":"deferred"}):
+            p = sample()
+            p["preferences"]["tone"] = entry
+            self.assertTrue(v.validate(p, CAT))
+        p = sample()
+        p["preferences"]["delegation"] = {"choice":None,"status":"deferred"}
+        self.assertTrue(v.validate(p, CAT))
+        p = sample()
+        p["scenario_overrides"]["routine"] = {"tone":{"choice":None,"status":"deferred"}}
+        self.assertTrue(v.validate(p, CAT))
+    def test_invalid_verified_modes_and_delegation_type(self):
+        for modes in (["transient","bogus"], ["transient","transient"]):
+            p = active()
+            p["orchestration"]["verified_modes"] = modes
+            self.assertTrue(v.validate(p, CAT))
+        p = sample()
+        p["preferences"]["delegation"]["choice"] = []
+        self.assertTrue(v.validate(p, CAT))
     def test_unknown_axis(self):
         p = sample()
         p["preferences"]["unknown"] = {"choice":"A","status":"confirmed"}

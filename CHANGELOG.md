@@ -1,4 +1,10 @@
 # Changes
+## 0.5.0
+- Outcome ownership, evidence-based competence and worker selection, targeted blind-spot/root-cause learning, independent holdout regression tests, model-change resilience and context hygiene.
+- Progressive setup: optional base preferences may be explicitly deferred; delegation, scenario overrides, required scope, approvals and enabled capability safeguards remain validated. No schema/catalog bump; unchanged approved plans remain valid.
+- Reject unknown/duplicate verified worker modes and handle malformed delegation choices; add offline regression fixtures.
+- Lifecycle rules are generated into verified loaded context, not a new mandatory audit layer or runtime service. Actual Hermes acceptance remains environment-specific.
+
 ## 0.4.0
 - Native-first skill discovery and install wrapper; standard skills/ tap layout.
 - Non-blocking independent review with scoped release gating, future specialist discovery and targeted regression learning.
