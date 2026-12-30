@@ -230,5 +230,12 @@
     "deadline_seconds": 600,
     "max_model_calls": 20
   },
-  "semantic_review": "unreviewed"
+  "semantic_review": "unreviewed",
+  "orchestration": {
+    "strategy": "unselected",
+    "enabled_modes": [],
+    "independent_review": "unselected",
+    "verified_modes": [],
+    "persistent_context_ref": null
+  }
 }
