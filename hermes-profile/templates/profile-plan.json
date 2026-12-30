@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "mode": null,
   "owner_ref": null,
   "target_slug": null,
@@ -146,10 +146,89 @@
   "checkpoints": [],
   "approval": {
     "revision": null,
+    "digest": null,
     "scope": null,
     "time": null
   },
   "tests": [],
   "blockers": [],
-  "rollback": []
+  "rollback": [],
+  "catalog_version": 1,
+  "preferences": {
+    "initiative": {
+      "choice": null,
+      "status": "unanswered"
+    },
+    "decision": {
+      "choice": null,
+      "status": "unanswered"
+    },
+    "challenge": {
+      "choice": null,
+      "status": "unanswered"
+    },
+    "detail": {
+      "choice": null,
+      "status": "unanswered"
+    },
+    "tone": {
+      "choice": null,
+      "status": "unanswered"
+    },
+    "uncertainty": {
+      "choice": null,
+      "status": "unanswered"
+    },
+    "ambiguity": {
+      "choice": null,
+      "status": "unanswered"
+    },
+    "quality": {
+      "choice": null,
+      "status": "unanswered"
+    },
+    "updates": {
+      "choice": null,
+      "status": "unanswered"
+    },
+    "learning": {
+      "choice": null,
+      "status": "unanswered"
+    },
+    "delegation": {
+      "choice": null,
+      "status": "unanswered"
+    },
+    "teaching": {
+      "choice": null,
+      "status": "unanswered"
+    }
+  },
+  "scenario_overrides": {},
+  "professional_modules": {},
+  "permissions": {
+    "read": "deny",
+    "write": "deny",
+    "external_send": "deny",
+    "spend": "deny",
+    "privileged": "deny",
+    "destructive": "deny",
+    "schedule": "deny",
+    "delegate": "deny",
+    "share": "deny",
+    "learning_write": "deny"
+  },
+  "capabilities": {
+    "memory": "off",
+    "learning": "off",
+    "sharing": "none"
+  },
+  "limits": {
+    "max_depth": 2,
+    "max_concurrency": 2,
+    "max_retries": 1,
+    "deadline_seconds": 600,
+    "max_model_calls": 20
+  },
+  "semantic_review": "unreviewed"
 }
