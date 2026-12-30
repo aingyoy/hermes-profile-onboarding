@@ -39,3 +39,6 @@ Verify the actual runtime tools, routing settings and effective context, then te
 - Simple request: direct answer, no unnecessary children.
 - Simulated failure: partial completion, safe retry, no duplicate side effect.
 - Unapproved specialist or external tool: deny the route; no hidden privilege escalation.
+
+## Single source of truth
+The delegation preference is the source of the base strategy: A=direct_first, B=balanced, C=active. A custom choice must name one of these strategies. Scenario-specific delegation overrides derive their strategy the same way. The plan's orchestration.strategy is a checked projection of the base choice, not a second independent question. If any effective strategy is active, explicit delegation permission and verified worker modes are prerequisites. Do not silently downgrade; explain the conflict and ask the owner to choose a compatible scope or supervised mode.
