@@ -1,4 +1,9 @@
 # Changes
+## 0.7.0
+- Explicit Korean personalization interview before role/mission setup, with native one-question clarify cards, no routine auto-interview, stable question IDs, confirmed-answer reuse, explicit skip/revisit and timeout pause.
+- Translate existing 12 axes and add 15 optional domain facets; no new behavioral axes or permission grants. Interview metadata version is independent of the unchanged plan schema and catalog choice revision.
+- Add pure result classification and question-selection helpers with synthetic regression tests. State persistence, actual card delivery and fresh-session triggering require real Hermes acceptance. No separate skill, service or interview engine.
+
 ## 0.6.0
 - Use the canonical GitHub skill directory for both preview and install. Pin the intended profile, verify the Hub record and installed files, and update without forced replacement.
 - Plan schema 5 and catalog 2026-12-31.2 distinguish preflight evidence, approved changes, acceptance checks and execution results. Migrate old plans explicitly before new changes. Existing profiles do not need to be recreated.

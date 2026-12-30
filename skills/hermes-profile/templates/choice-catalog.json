@@ -21,7 +21,9 @@
         }
       ],
       "default": "B",
-      "custom_allowed": true
+      "custom_allowed": true,
+      "question_ko": "관련된 개선 기회를 발견했을 때 AI가 어느 정도 먼저 행동하기를 원하시나요?",
+      "scenario_ko": "요청한 일을 하다가 유용한 개선 기회를 발견했습니다."
     },
     {
       "id": "decision",
@@ -43,7 +45,9 @@
         }
       ],
       "default": "B",
-      "custom_allowed": true
+      "custom_allowed": true,
+      "question_ko": "일상적인 선택에서 AI가 어느 정도까지 판단하기를 원하시나요?",
+      "scenario_ko": "비용과 품질이 다른 두 방법이 있습니다."
     },
     {
       "id": "challenge",
@@ -65,7 +69,9 @@
         }
       ],
       "default": "B",
-      "custom_allowed": true
+      "custom_allowed": true,
+      "question_ko": "내 판단에 오류나 놓친 조건이 있을 때 AI가 어떻게 반론하기를 원하시나요?",
+      "scenario_ko": "제안한 계획에 누락된 전제 조건이 있습니다."
     },
     {
       "id": "detail",
@@ -87,7 +93,9 @@
         }
       ],
       "default": "B",
-      "custom_allowed": true
+      "custom_allowed": true,
+      "question_ko": "일반적인 업무 결과를 어느 정도 자세히 설명하기를 원하시나요?",
+      "scenario_ko": "완료한 작업을 보고해야 합니다."
     },
     {
       "id": "tone",
@@ -109,7 +117,9 @@
         }
       ],
       "default": "B",
-      "custom_allowed": true
+      "custom_allowed": true,
+      "question_ko": "평소 어떤 말투로 대화하기를 원하시나요?",
+      "scenario_ko": "일상적인 질문에 답하는 상황입니다."
     },
     {
       "id": "uncertainty",
@@ -131,7 +141,9 @@
         }
       ],
       "default": "B",
-      "custom_allowed": true
+      "custom_allowed": true,
+      "question_ko": "확인하지 못한 정보가 있을 때 어떻게 설명하기를 원하시나요?",
+      "scenario_ko": "결론에 영향을 주는 사실이 아직 검증되지 않았습니다."
     },
     {
       "id": "ambiguity",
@@ -153,7 +165,9 @@
         }
       ],
       "default": "B",
-      "custom_allowed": true
+      "custom_allowed": true,
+      "question_ko": "위험이 낮은 세부 조건이 빠졌을 때 AI가 어떻게 대응하기를 원하시나요?",
+      "scenario_ko": "되돌릴 수 있는 초안의 형식이 지정되지 않았습니다."
     },
     {
       "id": "quality",
@@ -175,7 +189,9 @@
         }
       ],
       "default": "B",
-      "custom_allowed": true
+      "custom_allowed": true,
+      "question_ko": "일반 업무에서 속도와 검증 수준을 어떻게 조절하기를 원하시나요?",
+      "scenario_ko": "빠른 초안과 깊은 검증 중 선택해야 합니다."
     },
     {
       "id": "updates",
@@ -197,7 +213,9 @@
         }
       ],
       "default": "B",
-      "custom_allowed": true
+      "custom_allowed": true,
+      "question_ko": "시간이 걸리는 업무는 언제 진행 상황을 보고하기를 원하시나요?",
+      "scenario_ko": "승인된 업무에 여러 단계가 있습니다."
     },
     {
       "id": "learning",
@@ -219,7 +237,9 @@
         }
       ],
       "default": "B",
-      "custom_allowed": true
+      "custom_allowed": true,
+      "question_ko": "반복된 피드백을 발견했을 때 AI가 언제 개선을 제안하기를 원하시나요?",
+      "scenario_ko": "같은 수정 요청이 반복됩니다."
     },
     {
       "id": "delegation",
@@ -242,7 +262,9 @@
       ],
       "default": "B",
       "custom_allowed": true,
-      "note": "B is a safe proposal for unconfigured profiles; recommend C explicitly for complex assistants when native worker modes and authority are verified. A/B/C map to direct_first/balanced/active. Custom requires canonical strategy; no choice grants permission."
+      "note": "B is a safe proposal for unconfigured profiles; recommend C explicitly for complex assistants when native worker modes and authority are verified. A/B/C map to direct_first/balanced/active. Custom requires canonical strategy; no choice grants permission.",
+      "question_ko": "전문가나 하위 워커를 어떤 방식으로 활용하기를 원하시나요?",
+      "scenario_ko": "조사와 개발이 필요한 복합 업무입니다. 선택은 권한 승인이 아닙니다."
     },
     {
       "id": "teaching",
@@ -264,7 +286,9 @@
         }
       ],
       "default": "B",
-      "custom_allowed": true
+      "custom_allowed": true,
+      "question_ko": "새로운 내용을 배울 때 어떤 설명 방식을 원하시나요?",
+      "scenario_ko": "처음 사용하는 작업 방법을 배웁니다."
     }
   ],
   "modules": [
@@ -375,8 +399,15 @@
   ],
   "profile_ids": {
     "pattern": "[a-z0-9][a-z0-9_-]{0,63}",
-    "reserved": ["hermes", "test", "tmp", "root"],
-    "existing_only": ["default"]
+    "reserved": [
+      "hermes",
+      "test",
+      "tmp",
+      "root"
+    ],
+    "existing_only": [
+      "default"
+    ]
   },
   "roles": [
     "personal",
@@ -427,7 +458,196 @@
   "notice": "These are suggested preference choices, not psychological diagnoses or runtime defaults. No choice grants permissions.",
   "catalog_version": "2026-12-31.2",
   "migration": {
-    "from_schemas": [3, 4],
+    "from_schemas": [
+      3,
+      4
+    ],
     "policy": "Copy into a fresh private profile-plan.json. Preserve confirmed choices by stable ID, review changed dependencies and evidence, increment revision, clear approval and execution records, revalidate and obtain approval before changes."
+  },
+  "korean_interview": {
+    "version": 1,
+    "skip_label": "건너뛰기",
+    "topics": [
+      {
+        "id": "topic.values",
+        "domain": "user_context",
+        "label": "가치관",
+        "question_ko": "중요한 판단에서 가장 지키고 싶은 기준은 무엇인가요?",
+        "choices_ko": [
+          "정확성과 정직",
+          "자율성과 효율",
+          "안정성과 책임"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.goals",
+        "domain": "user_context",
+        "label": "목표",
+        "question_ko": "앞으로 집중하고 싶은 목표는 무엇인가요?",
+        "choices_ko": [
+          "경제적 성과와 수익",
+          "전문성 및 역량 성장",
+          "일상 업무 효율 개선"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.interests",
+        "domain": "user_context",
+        "label": "관심사",
+        "question_ko": "AI가 특히 이해하고 지원했으면 하는 관심 분야는 무엇인가요?",
+        "choices_ko": [
+          "기술·AI·자동화",
+          "경제·사업·투자",
+          "생활·취미·학습"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.reasoning",
+        "domain": "decision_style",
+        "label": "사고 접근",
+        "question_ko": "문제를 분석할 때 어떤 접근을 가장 선호하시나요?",
+        "choices_ko": [
+          "데이터와 논리",
+          "작은 실험과 검증",
+          "전체 구조와 장기 관점"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.tradeoffs",
+        "domain": "decision_style",
+        "label": "판단 우선순위",
+        "question_ko": "여러 방법이 비슷하게 타당할 때 무엇을 우선하기를 원하시나요?",
+        "choices_ko": [
+          "장기 효율과 확장성",
+          "안정성과 위험 최소화",
+          "시간과 비용 절약"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.risk_preference",
+        "domain": "decision_style",
+        "label": "위험 선호",
+        "question_ko": "되돌릴 수 있는 새로운 방법을 선택할 때 어떤 접근을 선호하시나요?",
+        "choices_ko": [
+          "검증된 방법 우선",
+          "소규모 시험 후 확대",
+          "효과가 크면 승인 범위에서 실험"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.root_cause",
+        "domain": "completion",
+        "label": "문제 해결 방식",
+        "question_ko": "같은 문제가 반복될 때 어떤 해결 순서를 선호하시나요?",
+        "choices_ko": [
+          "근본 원인과 재발 방지 우선",
+          "현재 문제를 먼저 해결",
+          "즉시 해결과 원인 분석 병행"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.routine",
+        "domain": "user_context",
+        "label": "일상 패턴",
+        "question_ko": "AI가 일상 패턴을 고려할 때 어떤 정보가 가장 유용한가요?",
+        "choices_ko": [
+          "업무 시간과 집중 시간",
+          "반복 업무와 일정",
+          "일상 패턴 고려 불필요"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.knowledge",
+        "domain": "user_context",
+        "label": "분야별 지식",
+        "question_ko": "설명 수준을 조절하기 위해 어떤 지식 정보를 기준으로 삼을까요?",
+        "choices_ko": [
+          "분야마다 다르므로 직접 알려주기",
+          "익숙한 분야는 전문 용어 사용",
+          "처음에는 쉽게 설명"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.motivation",
+        "domain": "user_context",
+        "label": "동기부여",
+        "question_ko": "어떤 성과를 보여 주면 가장 도움이 되나요?",
+        "choices_ko": [
+          "완료한 결과와 성취",
+          "시간·비용 절감",
+          "새로 익힌 역량과 개선"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.relationship",
+        "domain": "identity",
+        "label": "AI와의 관계",
+        "question_ko": "AI와 어떤 협업 관계를 원하시나요?",
+        "choices_ko": [
+          "전문 비서",
+          "판단을 돕는 참모",
+          "함께 성장하는 협업 파트너"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.avoidances",
+        "domain": "communication",
+        "label": "원하지 않는 행동",
+        "question_ko": "AI가 특히 피해야 할 행동은 무엇인가요?",
+        "choices_ko": [
+          "근거 없는 단정이나 모호한 답변",
+          "반복 질문과 불필요한 확인",
+          "실제 완료 없이 완료했다고 보고"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.format",
+        "domain": "communication",
+        "label": "결과 형식",
+        "question_ko": "평소 가장 편하게 활용할 수 있는 결과 형식은 무엇인가요?",
+        "choices_ko": [
+          "핵심 결론과 다음 행동",
+          "표·체크리스트·비교",
+          "복사해 사용할 문서나 명령"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.privacy_preference",
+        "domain": "memory",
+        "label": "개인화 범위",
+        "question_ko": "어떤 정보를 개인화에 활용할지 논의할 때 무엇을 우선할까요?",
+        "choices_ko": [
+          "필수 선호만 최소한으로",
+          "업무 관련 선호 중심",
+          "관심사·목표도 항목별 동의 후 고려"
+        ],
+        "optional": true
+      },
+      {
+        "id": "topic.growth_goal",
+        "domain": "learning",
+        "label": "성장 방향",
+        "question_ko": "앞으로 AI가 특히 발전했으면 하는 능력은 무엇인가요?",
+        "choices_ko": [
+          "업무 완결성과 자율적 문제 해결",
+          "전문성과 검증 능력",
+          "개인화와 협업 능력"
+        ],
+        "optional": true
+      }
+    ]
   }
 }

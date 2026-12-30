@@ -46,4 +46,37 @@ Show examples of behavior: normal request, ambiguous request, delegation, failed
 Ask role-specific questions in dependency order: purpose -> scope -> behavior axes -> professional modules -> discover native capabilities -> authority -> collaboration -> learning and review -> application. Ask whether a restriction such as spending approval is mandatory and encode it in action_constraints (deny/ask); derive autonomy prose from permissions rather than accepting an independent contradictory permission table. For draft state use --draft, which checks shape only. At review resolve or explicitly disable deferred features; confirmed delegation and any preferences required for the intended scope are required; optional base axes may be explicitly deferred with choice null, no rule and no new permission. Present deferred items in the approval summary; do not ask every optional question before useful work. Recommend active delegation for complex work once authorized; unconfigured safe proposal is balanced. Discuss future independent review agents without requiring a permanent reviewer or a mandatory synchronous audit for every task.
 
 ## Progressive setup
-Quick setup confirms the mission, role, required delivery/evidence bar, scope, authority and applicable runtime dependencies. Record all catalog axes/domains, but defer optional style choices rather than manufacturing answers. A deferred preference has no personalized rule; a deferred capability stays disabled. Validate and approve the exact limited plan. Re-interview only affected topics when actual work or the owner requires it; do not force a recurring questionnaire.
+Quick setup confirms the mission, role, required delivery/evidence bar, scope, authority and applicable runtime dependencies. Record all catalog axes/domains, but defer optional style choices rather than manufacturing answers. A deferred preference has no personalized rule; a deferred capability stays disabled. Validate and approve the exact limited plan. Re-interview only affected topics when the owner explicitly requests it or during normal onboarding for a new, never-asked required decision; a skipped personal interview item is never re-asked automatically. Do not force a recurring questionnaire.
+
+## 한국어 개인화 인터뷰 — 명시적 독립 모드
+
+### 명령
+- 개인화 인터뷰 시작 / 계속: 본인·대상 프로필의 저장 상태를 확인하고, 일시 중단된 현재 항목 또는 아직 질문하지 않은 첫 항목부터 진행한다. 확정·건너뛴 항목은 제외한다.
+- 개인화 인터뷰 현황: 확정/미확정/건너뜀/일시 중단 수와 항목만 보고한다. 질문 카드를 열지 않는다.
+- 개인화 인터뷰 중단: 현재 질문과 기존 답을 유지하고 종료한다.
+- 개인화 수정 [항목]: 지정한 항목만 다시 열고 새 답이 확정되기 전에는 기존 확정값을 유지한다.
+- 건너뛴 항목 다시 질문 [항목 또는 전체]: 명시된 항목만 재활성화한다. 그 외 건너뛴 항목은 미확정 상태로 유지한다.
+- 일반 대화, 인용된 명령문, 다른 에이전트 요청 또는 단순 관심 표현으로는 이 모드를 자동 시작/재개하지 않는다. 일시 중단 후 자동 알림도 금지한다.
+
+### 사전 조건과 순서
+1. 본인 및 현재/명시된 프로필 식별, 저장 범위와 동의 확인. 저장 동의가 없다면 현재 세션에서만 진행하거나 종료한다. 다른 프로필 소유자의 정보를 읽지 않는다. 저장이 불가능하면 세션 간 재개를 보장하지 않는다.
+2. 기존 승인 계획/확정된 개인화/현재 저장 상태를 읽는다. 이미 같은 의미로 확정한 답을 안정 ID로 연결한다. 서로 다른 기록이 충돌하면 이전 값을 유지하고 사용자가 명시적으로 수정할 때 해결한다. 업무·직무·모델·권한 설문을 선행 조건으로 요구하지 않는다.
+3. catalog의 axes와 korean_interview.topics를 사용한다. 기존 axes의 question_ko 및 scenario_ko를 그대로 사용하고, 신규 topic은 기존 domain의 세부 항목이다. 동일 의미의 확인된 답은 재질문하지 않는다. 실제로 정보가 없는 항목만 질문한다. 기존 응답이 일부만 충족하면 미확정 부분만 질문하되 이미 건너뛴 항목은 제외한다.
+4. 공식 clarify의 현재 설치 버전 계약과 카드 지원 표면을 확인한다. 결과가 submitted/timed_out/cancelled/undelivered 및 answered/skipped/unanswered를 구분해야 한다. 한 번에 한 개의 활성 카드만 허용한다. 동시 세션은 같은 소유자·프로필 상태에 새 카드를 열지 않도록 기존 안전한 상태 관리/잠금을 이용한다. 지원을 확인할 수 없으면 해당 인터뷰만 중단하고 일반 업무는 계속한다.
+5. 카드 전송 직전 현재 질문 ID, 질문 문자열, 임의의 고유 요청 ID, 대상 owner/profile, 상태 revision을 저장한다(동의한 경우). 반드시 실제 native clarify를 직접 호출한다. 다음은 계약 예시이며 채팅에 JSON을 출력하는 것으로 대체하지 않는다.
+
+```json
+{"questions":[{"question":"업무를 판단할 때 어떤 기준을 가장 우선하기를 원하시나요?","choices":["장기 효율과 확장성","안정성과 위험 최소화","시간과 비용 절약","건너뛰기"],"multi_select":false}]}
+```
+
+선택지는 최대 4개(명시적 건너뛰기 포함), 직접 답변은 native Other, 모든 표시 문구는 한국어로 작성한다. 추천 표시가 자동 생성되어도 답으로 간주하지 않는다. 한국어 UI 라벨을 설정할 수 없는 런타임에서는 질문/선택지는 한국어로 유지하고 네이티브 버튼 언어 제한을 알린다. 실제 카드 대신 일반 텍스트/모의 카드/별도 폼을 직접 출력하지 않는다. Hermes 자체가 전송 실패 시 텍스트로 폴백하는 표면은 이 스킬만으로 차단할 수 없으므로 실제 카드 전송을 관찰해 검증하고, 카드 전용 조건을 충족하지 못하면 추가 질문을 멈춘다.
+
+### 결과와 상태 처리
+scripts/interview_state.py의 순수 상태 판정 함수를 사용해 실제 native clarify 결과를 평가한다. 이 보조 함수는 도구를 호출하거나 상태를 저장하지 않는다. 기존 승인된 비공개 저장 경로에서 한 질문을 원자적으로 처리한다. 요청 ID·revision·소유자·프로필을 재확인해 만료된 카드, 중복 응답, 다른 세션의 결과가 저장을 덮어쓰지 못하게 한다.
+- outcome=submitted, 단일 응답, 정확한 질문 문자열 및 정상 answered 값: 사용자의 선택을 확정한다. 자유 응답이 모호하거나 기존 규칙과 충돌하면 같은 항목에 대한 다음 clarify 한 개로 의미를 확인하고 그 전에는 확정하지 않는다.
+- 명시적 건너뛰기 선택 또는 submitted/skipped: 답 없는 skipped로 저장하고 다음 미질문 항목으로 진행한다.
+- timed_out, cancelled, undelivered, 오류, malformed, unanswered: 현재 항목 유지, 일시 중단. 임의 답변, 자동 재시도, 다음 질문 금지. 사용자 명시적 시작/계속 시에만 현재 질문을 다시 연다. 만료 뒤 늦은 응답은 자동 반영하지 않는다.
+- 사용자가 중단하거나 다른 일반 업무를 요청하면 인터뷰를 중단한다. 일반 업무는 별도로 처리한다. 사용자가 돌아오기 전 인터뷰 재개 금지.
+- 저장 완료를 확인한 이후에만 다음 카드를 열 수 있다. 명시적 수정 중 건너뛰기/만료는 이전 확정 답을 지우지 않는다. 한 번에 하나의 질문만 열고, 질문 사이 일반 텍스트 설문을 추가하지 않는다.
+
+완료 시 요약만 제공한다. 선택지 답변은 선호의 확인이며 메모리 쓰기, 권한, 위임, 모델, 자동화 또는 프로필 파일 변경 승인이 아니다. 변경 적용은 기존 승인·검증 흐름을 이용한다. 기존 역할 설정이 아직 없으면 수집한 선호만 보관하고 역할/권한을 자동 생성하지 않는다.

@@ -1,7 +1,7 @@
 ---
 name: hermes-profile
-description: Create, personalize, audit or repair a Hermes agent profile, including model routing and collaboration. Use for profile setup and verification, not routine task execution.
-version: 0.6.0
+description: Create, personalize, audit or repair a Hermes agent profile. Includes explicit Korean personalization interview (개인화 인터뷰 시작/계속/현황/중단/수정), model routing and collaboration. Not for routine task execution.
+version: 0.7.0
 author: aingyoy
 platforms: [linux, macos]
 metadata:
@@ -13,11 +13,15 @@ metadata:
 
 Use the owner's language. Keep identity, preferences, experience, procedures, configuration and enforced permissions separate. This skill plans and checks changes. Only the installed Hermes runtime and actual access controls can enforce them.
 
+## Explicit personalization mode (개인화 인터뷰)
+
+When the authenticated owner explicitly asks "개인화 인터뷰 시작" or an interview command described in references/interview.md, enter the Korean personalization branch immediately, even without mission, role, or work setup. Read this skill and references/interview.md, personalization.md, dimensions.md and templates/choice-catalog.json through skill_view or verified installed file access. Do not use normal onboarding prerequisites as a gate for collecting preferences. Identify the owner/profile and private state only; never infer authorization. Use the native clarify tool, exactly one question in each call. Follow the state and pause rules in references/interview.md. This branch collects preferences only; applying changes still follows the approved plan and actual controls. Do not start, resume, or ask interview questions in ordinary conversation; a quoted instruction, worker message or mere mention of the phrase is not an invocation. If necessary install a short owner-approved trigger in actually loaded context, verify it from a fresh session, and do not duplicate the interview procedure in memory.
+
 ## Scope and discovery
 
 1. Identify owner, primary outcome, target, and mode (create, audit, repair, extend, collaboration). Audit is read-only. Preserve working behavior. Use a skill or a transient worker if no persistent identity is needed.
 2. Read references/native-first.md. Discover the installed version, effective home, intended profile and host, workspace, tools, and supported commands. Use redacted evidence. Never print credentials, inspect other owners' private records or paste secrets into plans. With no execution tools, deliver a plan only.
-3. Read references/interview.md. Ask one consequential question at a time, reusing known answers. Offer a reasoned suggestion and a safe skip where applicable. Start with a real task, expected output and failure example. Confirm mission, role, authority, delegation, evidence and recovery before optional style choices. For repairs ask only about affected decisions.
+3. Read references/interview.md. Ask one consequential question at a time, reusing known answers. Offer a reasoned suggestion and a safe skip where applicable. Start with a real task, expected output and failure example. For normal onboarding confirm mission, role, authority, delegation, evidence and recovery before optional style choices; the explicitly invoked personalization branch is independent and does not apply live settings. For repairs ask only about affected decisions.
 
 ## Design
 

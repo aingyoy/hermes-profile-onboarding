@@ -1,0 +1,35 @@
+"""Pure helpers for explicit interview mode; no UI, storage, or permissions."""
+def next_question(ids, items, current=None):
+    """Select only unanswered items; explicit reopen is handled by owner request."""
+    if current is not None and current in ids:
+        if items.get(current, {}).get("status", "unanswered") == "unanswered":
+            return current
+    return next((i for i in ids if items.get(i, {}).get("status", "unanswered") == "unanswered"), None)
+
+
+def classify_result(result, question, skip_label="건너뛰기"):
+    """Return (confirmed/skipped/paused, answer). Fail closed on incomplete waits."""
+    if not isinstance(result, dict) or result.get("outcome") != "submitted":
+        return "paused", None
+    responses = result.get("responses")
+    if not isinstance(responses, list) or len(responses) != 1:
+        return "paused", None
+    row = responses[0]
+    if not isinstance(row, dict) or row.get("question") != question:
+        return "paused", None
+    status, answer = row.get("status"), row.get("user_response")
+    if status == "skipped" and answer is None:
+        return "skipped", None
+    if status != "answered" or not isinstance(answer, str) or not answer.strip():
+        return "paused", None
+    if answer.strip() == skip_label:
+        return "skipped", None
+    return "confirmed", answer.strip()
+
+
+def is_current(pending, owner_ref, profile_ref, request_id, revision):
+    """Reject stale/foreign replies before an atomic compare-and-write."""
+    return (isinstance(pending, dict) and isinstance(request_id, str) and bool(request_id)
+            and type(revision) is int and all(pending.get(k) == v for k, v in (
+                ("owner_ref", owner_ref), ("profile_ref", profile_ref),
+                ("request_id", request_id), ("revision", revision))))

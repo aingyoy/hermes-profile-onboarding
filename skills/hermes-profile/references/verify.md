@@ -53,3 +53,12 @@ Use small representative fixtures proportionate to the changed scope, not a mand
 - Model change: run scoped baseline and holdout cases on new model before relying on changed capabilities; preserve verified fallback or disable affected scope if failed.
 - Context hygiene: consolidate conflicting/duplicate rules under authorized change, verify actual loaded context and keep original owner intent; no additional recurring service.
 - Blind-spot review: seed a missing requirement; independent reviewer identifies it, parent continues unrelated work and updates a targeted existing test or skill only after evidence and approval as required.
+
+## Korean explicit interview acceptance
+Test using synthetic owner preferences in an authorized real card-capable surface and installed version. Observe actual tool calls and UI, not just a text imitation.
+- Fresh session without completed role/mission: owner says 개인화 인터뷰 시작; first eligible question appears in Korean as exactly one native clarify question. Normal messages and quoted commands create no card.
+- Confirmed prior axis/topic is not asked, even across restart; explicit skip remains unconfirmed and never auto-reopens in either onboarding or normal work. Explicit revisit opens only requested skipped item.
+- Timeout/cancel/undelivered/tool error or unanswered result leaves current question intact and pauses; no new call until explicit start/continue. Verify actual card transport; native text fallback is not a card PASS.
+- Custom answer maps to stable ID or stays pending until clarified. Late/duplicate/wrong owner or parallel response cannot overwrite state; an interrupted edit retains earlier confirmed answer.
+- No consent/no durable storage: no persistent state or claim of cross-session resume. No profile or permissions changed by collection. Confirm real next-session trigger after authorized context configuration if skill discovery alone does not reliably trigger.
+- Run offline interview_state tests; they establish result classification and selection only, not actual UI or storage enforcement. Preserve existing onboarding and plan tests.
