@@ -18,6 +18,12 @@ For every relevant capability record source, installed version/evidence, require
 
 A generated profile should contain a short verified standing instruction: "Before substantive work, discover applicable installed skills and follow the most relevant verified procedure; use native tools and authorized specialists, and create a new skill only for a genuine reusable gap. Do not repeatedly scan every catalog or stop routine work because an optional skill is absent." Place this in the actual loaded context, not only in this setup skill. Re-test after upgrades.
 
+## Paseo and mobile card delivery
+
+- Verify the intended workspace, effective Hermes home, selected provider/model and authenticated owner in the actual session. Keep automatic routing and connected channels intact. If the session lacks clarify, compare the target launcher's new-session and resume behavior, disabled toolsets and the installed ACP adapter. A newer GitHub release does not establish which code this session loaded.
+- Before a requested interview, check that the active surface supports the next card. A form, a single-choice permission adapter and a device that actually returns multiple choices have different capabilities. Verify multi-select and direct input when needed. Keep Skip separate from cancellation. Never treat an unrelated execution approval as an answer. If the surface cannot represent the question, pause that item without silently changing the selection mode.
+- On an authorized live run, distinguish the outgoing card, display on the intended device, submitted result and committed state. A pending request alone proves only the first step. Reuse the existing conversation when possible. Do not create a recorded session or modify a provider during a review.
+
 Official references (check installed version):
 - https://hermesagent.com/docs/user-guide/features/skills
 - https://hermesagent.com/docs/reference/skills-catalog

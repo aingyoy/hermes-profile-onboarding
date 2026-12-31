@@ -18,7 +18,11 @@ def valid_preference(value, multi_select=False, skip_label="건너뛰기"):
     return len(set(clean)) == len(clean) and sum(map(len, clean)) <= 1000
 
 
-def classify_result(result, question, skip_label="건너뛰기", multi_select=False, choices=None):
+_UNSPECIFIED = object()
+
+
+def classify_result(result, question, skip_label="건너뛰기", multi_select=False,
+                    choices=_UNSPECIFIED, distinct_skip=False):
     """Preserve selected values; reject malformed and mismatched native replies."""
     if not isinstance(result, dict) or result.get("outcome") != "submitted" or result.get("tool_error"):
         return "paused", None
@@ -31,10 +35,11 @@ def classify_result(result, question, skip_label="건너뛰기", multi_select=Fa
             or row["question"].strip() != question.strip()):
         return "paused", None
     status, answer = row.get("status"), row.get("user_response")
-    if choices is not None and row.get("choices_offered") != choices:
+    if choices is not _UNSPECIFIED and row.get("choices_offered", _UNSPECIFIED) != choices:
         return "paused", None
     if status == "skipped" and answer in (None, ""):
-        return "skipped", None
+        # Some ACP clients collapse Cancel and Skip into the same blank reply.
+        return ("skipped", None) if distinct_skip is True else ("paused", None)
     if status != "answered":
         return "paused", None
     if isinstance(answer, str) and answer.strip() == skip_label:
@@ -76,3 +81,26 @@ def interview_order(catalog, route):
     if route == "personalization":
         return list(full)
     raise ValueError("unknown personalization interview route")
+
+
+def interview_status(catalog, state, route):
+    """Count each saved decision once. A paused edit can still have a confirmed value."""
+    ids = interview_order(catalog, route)
+    groups = {k: [] for k in ("confirmed", "skipped", "withdrawn", "unanswered")}
+    for key in ids:
+        status = state["items"].get(key, {}).get("status", "unanswered")
+        if status not in groups:
+            raise ValueError("invalid interview item status")
+        groups[status].append(key)
+    # Build a projection, never return the stored object, card or evidence.
+    current = state.get("current")
+    suspended = state.get("resume_after_edit", {}).get("current")
+    known = interview_order(catalog, "personalization")
+    if any(key is not None and key not in known for key in (current, suspended)):
+        raise ValueError("unknown current item")
+    if state["phase"] not in ("idle", "active", "paused", "needs_detail"):
+        raise ValueError("invalid interview phase")
+    return {"route": route, "total": len(ids), "items": groups,
+            "counts": {k: len(v) for k, v in groups.items()},
+            "phase": state["phase"], "current": current, "suspended": suspended,
+            "needs_detail": state.get("needs_detail") is True}

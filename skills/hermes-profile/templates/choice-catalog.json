@@ -752,6 +752,8 @@
           "이름이나 닉네임",
           "직함이나 정해진 호칭"
         ],
+        "detail_required_ko": ["이름이나 닉네임", "직함이나 정해진 호칭"],
+        "detail_question_ko": "실제로 사용할 이름이나 호칭을 직접 입력해 주세요.",
         "optional": true,
         "other_examples_ko": [
           "원하는 호칭 직접 입력"

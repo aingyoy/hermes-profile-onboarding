@@ -1,4 +1,7 @@
 """Contract tests using the real pinned upstream pure functions (no live UI)."""
+# The extracted functions use PEP 604 hints. Defer them under Python 3.9.
+from __future__ import annotations
+
 import ast
 import json
 import os
@@ -55,6 +58,24 @@ class UpstreamClarifyContractTests(unittest.TestCase):
                 for outcome in ("timed_out","cancelled","undelivered"):
                     reply = json.loads(result(normalized,{"answers":{},"outcome":outcome}))
                     self.assertEqual(interview_state.classify_result(reply,card["question"],multi_select=card["multi_select"],choices=card["choices"]),("paused",None))
+
+    def test_address_detail_card_accepts_custom_input(self):
+        card = interview_store.question_spec(CAT, "topic.address", detail=True)
+        normalized, err = self.tool["_normalize_questions"]([card])
+        self.assertIsNone(err)
+        self.assertIsNone(normalized[0]["choices_offered"])
+        for answer, expected in (("팀장님", ("confirmed", "팀장님")), ("건너뛰기", ("skipped", None))):
+            payload = self.tool["_result"](normalized, {"answers":{"q0":answer}, "outcome":"submitted"})
+            self.assertEqual(interview_state.classify_result(
+                json.loads(payload), card["question"], choices=None), expected)
+
+    def test_empty_transport_reply_is_not_explicit_skip(self):
+        card = interview_store.question_spec(CAT, "tone")
+        normalized, err = self.tool["_normalize_questions"]([card])
+        self.assertIsNone(err)
+        result = self.tool["_result"](normalized, {"answers":{"q0":""}, "outcome":"submitted"})
+        self.assertEqual(interview_state.classify_result(
+            json.loads(result), card["question"], choices=card["choices"]), ("paused", None))
 
     def test_other_skip_and_timeout_precedence(self):
         normalize, result = self.tool["_normalize_questions"],self.tool["_result"]

@@ -518,6 +518,18 @@ class InterviewPlanTests(unittest.TestCase):
             "source_ref":"fixture","disposition":"retain_only"}}
         self.assertTrue(v.validate(p, CAT))
 
+    def test_address_category_cannot_be_an_applied_name(self):
+        p = sample()
+        rule = "Use the confirmed title."
+        item = {"status":"confirmed", "value":"팀장님", "source_ref":"fixture",
+                "disposition":"apply", "rule":rule, "target":"AGENTS.md", "test_id":"discovery"}
+        p["interview_items"] = {"topic.address":item}
+        p["proposed_changes"].append({"target":"AGENTS.md", "change":rule})
+        self.assertEqual(v.validate(p, CAT), [])
+        for category in ("이름이나 닉네임", " 직함이나 정해진 호칭 "):
+            item["value"] = category
+            self.assertTrue(any("specific value required" in e for e in v.validate(p, CAT)))
+
     def test_reserved_skip_after_trim(self):
         import copy
         catalog = copy.deepcopy(CAT)

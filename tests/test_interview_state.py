@@ -28,7 +28,10 @@ class InterviewTests(unittest.TestCase):
     def test_confirmed_and_skipped(self):
         self.assertEqual(state.classify_result(result(), "질문"), ("confirmed", "선택"))
         self.assertEqual(state.classify_result(result(answer="건너뛰기"), "질문"), ("skipped", None))
-        self.assertEqual(state.classify_result(result(status="skipped", answer=None), "질문"), ("skipped", None))
+        blank = result(status="skipped", answer=None)
+        self.assertEqual(state.classify_result(blank, "질문"), ("paused", None))
+        self.assertEqual(state.classify_result(blank, "질문", distinct_skip=True), ("skipped", None))
+        self.assertEqual(state.classify_result(blank, "질문", distinct_skip=True, choices=None), ("paused", None))
 
     def test_stop_on_non_submission_even_with_answer(self):
         for outcome in ("timed_out","cancelled","undelivered","error",None):

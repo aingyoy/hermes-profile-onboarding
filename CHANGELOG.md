@@ -1,5 +1,13 @@
 # Changes
 
+## 0.11.0
+- Add a read-only Korean personalization review and a value-free status report for the core or full interview. Distinguish repository, installation, session, saved choices and applied behavior.
+- Fix resume after importing a prior decision or withdrawing a paused edit. Preserve an interrupted question across a focused correction and keep previously withdrawn items withdrawn on skip.
+- Ask for a concrete form of address when a category is selected. Preserve existing answers during correction and reject category labels as applied names. Keep the 37 stable IDs, nine multi-select topics and existing plan schema.
+- Document checks for Paseo mobile cards without changing providers, timeouts or live profiles.
+- Defer upstream annotations in the contract test so Python 3.9 can run the selected functions.
+- Use open-ended native input for literal addresses. Pause ambiguous empty replies on transports that merge cancellation with Skip. Capture the plan option ID from the displayed behavior-axis card, keeping free text unmapped.
+
 ## 0.10.0
 - Nine multi-select topics, full native choices, explicit skip handling, exact response echo and list preservation through storage and plan validation. Expand missing options without changing stable IDs.
 - Unlimited clarify wait preferred via the installed runtime's supported config key (0); legacy precedence, approval and cancellation preserved. Actual installed UI and timeout must be tested.

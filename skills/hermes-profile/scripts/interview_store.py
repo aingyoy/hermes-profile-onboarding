@@ -9,9 +9,12 @@ import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from interview_state import classify_result, interview_order, is_current, next_question, valid_preference
+from interview_state import (classify_result, interview_order, interview_status,
+                             is_current, next_question, valid_preference)
 
 CATALOG = Path(__file__).resolve().parents[1] / "templates/choice-catalog.json"
+CURSOR_FIELDS = ("current", "editing", "needs_detail")
+
 def text(value):
     return isinstance(value, str) and bool(value.strip())
 
@@ -60,9 +63,25 @@ def write_atomic(directory, state):
         if os.path.exists(name):
             os.unlink(name)
 
-def question_spec(catalog, key):
+def topic(catalog, key):
+    return next((t for t in catalog["korean_interview"]["topics"] if t["id"] == key), {})
+
+def needs_detail(catalog, key, value):
+    return value in topic(catalog, key).get("detail_required_ko", [])
+
+def axis_options(catalog, key):
+    axis = next((a for a in catalog["axes"] if a["id"] == key), None)
+    return {o["label"]: o["id"] for o in axis["options"]} if axis else {}
+
+def confirmed_item(value, source, options):
+    item = {"status":"confirmed", "value":value, "source_ref":source}
+    if isinstance(value, str) and value in options:
+        item["choice"] = options[value]
+    return item
+
+def question_spec(catalog, key, detail=False):
     if key.startswith("topic."):
-        item = next(t for t in catalog["korean_interview"]["topics"] if t["id"] == key)
+        item = topic(catalog, key)
         choices = list(item["choices_ko"])
         multi = item.get("multi_select") is True
     else:
@@ -71,6 +90,10 @@ def question_spec(catalog, key):
         multi = False
     if not 2 <= len(choices) <= 4 or len(set(choices)) != len(choices):
         raise ValueError("invalid card choices")
+    if detail:
+        # An ACP form with choices is an enum and cannot accept an arbitrary name.
+        q = item["detail_question_ko"].strip()
+        return {"question": q + " (건너뛰려면 '건너뛰기' 입력)", "multi_select": False}
     q = item["question_ko"].strip()
     if len(choices) < 4:
         choices.append("건너뛰기")
@@ -80,6 +103,26 @@ def question_spec(catalog, key):
     mode = "복수 선택 가능" if multi else "한 가지 선택"
     q += " (" + mode + " · 직접 입력 가능 · " + skip + ")"
     return {"question":q, "choices":choices, "multi_select":multi}
+
+
+def clear_current(s):
+    # Keep a pause gate even when no specific question remains to resume.
+    s["current"] = None
+    s.pop("editing", None)
+    s.pop("needs_detail", None)
+    if s["phase"] == "needs_detail":
+        s["phase"] = "paused"
+    if "resume_after_edit" in s:
+        cursor = s.pop("resume_after_edit")
+        s.update({k: cursor[k] for k in CURSOR_FIELDS if k in cursor})
+        s["phase"] = "paused"
+
+
+def resolve_recorded(s, key):
+    if s.get("current") == key:
+        clear_current(s)
+    elif s.get("resume_after_edit", {}).get("current") == key:
+        s.pop("resume_after_edit")
 
 
 def update(s, req, catalog):
@@ -97,8 +140,7 @@ def update(s, req, catalog):
         if req.get("explicit") is not True or s.get("pending") or key not in s["items"]:
             raise ValueError("withdraw needs explicit request, known item and no pending card")
         s["items"][key] = {"status":"withdrawn", "value":None}
-        if s.get("current") == key:
-            s["current"] = None
+        resolve_recorded(s, key)
         s["revision"] += 1
         return True, s
     if op == "renew":
@@ -120,30 +162,40 @@ def update(s, req, catalog):
         status, value = req.get("status"), req.get("value")
         if status == "confirmed" and valid_preference(value, question_spec(catalog,key)["multi_select"]):
             clean = [x.strip() for x in value] if isinstance(value, list) else value.strip()
-            s["items"][key] = {"status":status,"value":clean,"source_ref":req["source_ref"]}
+            if needs_detail(catalog, key, clean):
+                raise ValueError("specific value required for seed")
+            s["items"][key] = confirmed_item(clean, req["source_ref"], axis_options(catalog, key))
         elif status in ("skipped","withdrawn") and value is None:
             s["items"][key] = {"status":status,"value":None}
         else:
             raise ValueError("invalid seed")
+        resolve_recorded(s, key)
         s["revision"] += 1
         return True, s
     if op == "begin":
         if s.get("pending"):
             raise ValueError("one active card; reconcile before resuming")
-        if s.get("phase") == "paused" and req.get("explicit_resume") is not True:
-            raise ValueError("explicit resume required")
         ids = interview_order(catalog, req.get("route"))
-        if s.get("phase") == "paused" and s.get("current") not in ids and req.get("revisit") is None:
-            raise ValueError("resume the route containing the paused question")
+        current = s.get("current")
         key = req.get("revisit")
-        if key is None and s.get("phase") == "paused" and s.get("current") in ids and s["items"].get(s.get("current"), {}).get("status") in ("confirmed","skipped","withdrawn"):
-            key = s["current"]
-            req = dict(req, explicit=True)
+        if key is None and s.get("phase") == "paused" and req.get("explicit_resume") is not True:
+            raise ValueError("explicit resume required")
+        if key is None and current is not None and current not in ids:
+            raise ValueError("resume the route containing the paused question")
         if key is not None:
-            if req.get("explicit") is not True or key not in ids or s["items"].get(key, {}).get("status") not in ("confirmed","skipped","withdrawn"):
-                raise ValueError("explicit known revisit required")
+            if req.get("explicit") is not True or key not in ids:
+                raise ValueError("explicit catalog item required")
+            if current is not None and current != key:
+                if "resume_after_edit" in s:
+                    raise ValueError("finish the focused edit before another edit")
+                s["resume_after_edit"] = {k: s.pop(k) for k in CURSOR_FIELDS if k in s}
+            s["editing"] = True
+        elif current is not None and s.get("editing") is True:
+            key = current
         else:
-            key = next_question(ids, s["items"], s.get("current"))
+            # Older states did not identify edits. Do not infer consent to
+            # reopen a recorded answer just because it was once current.
+            key = next_question(ids, s["items"], current)
         if key is None:
             return False, s
         s["revision"] += 1
@@ -151,7 +203,9 @@ def update(s, req, catalog):
         s["phase"] = "active"
         s["pending"] = {"id":key, "owner_ref":s["owner_ref"], "profile_ref":s["profile_ref"],
                         "request_id":uuid.uuid4().hex,"revision":s["revision"],
-                        "card":question_spec(catalog,key)}
+                        "distinct_skip": req.get("distinct_skip") is True,
+                        "axis_options": axis_options(catalog, key),
+                        "card":question_spec(catalog, key, s.get("needs_detail") is True)}
         return True, s
     if op not in ("finish","retire"):
         raise ValueError("unknown operation")
@@ -171,18 +225,25 @@ def update(s, req, catalog):
             except ValueError:
                 payload = None
         card = pending["card"]
-        status, value = classify_result(payload, card["question"], multi_select=card.get("multi_select", False), choices=card["choices"])
+        status, value = classify_result(payload, card["question"], multi_select=card.get("multi_select", False),
+                                        choices=card.get("choices"), distinct_skip=pending.get("distinct_skip"))
         if status == "confirmed":
             # Store only bounded, reviewed preference text, not an entire transcript.
             if req.get("confirmed") is not True or not text(req.get("source_ref")) or not valid_preference(value, card.get("multi_select", False)):
                 status, value = "paused", None
+            elif needs_detail(catalog, key, value):
+                # A category is not the literal name to use. Keep any prior
+                # confirmed value until the owner supplies a concrete answer.
+                status = "paused" if s.get("needs_detail") else "needs_detail"
+                s["needs_detail"] = True
             else:
-                s["items"][key] = {"status":"confirmed","value":value,"source_ref":req["source_ref"]}
-        if status == "skipped" and s["items"].get(key, {}).get("status") != "confirmed":
+                s["items"][key] = confirmed_item(value, req["source_ref"], pending.get("axis_options", {}))
+        if status == "skipped" and key not in s["items"]:
             s["items"][key] = {"status":"skipped","value":None}
     s["pending"] = None
-    s["phase"] = "paused" if status == "paused" else "idle"
-    s["current"] = key if status == "paused" else None
+    s["phase"] = status if status in ("paused", "needs_detail") else "idle"
+    if s["phase"] == "idle":
+        clear_current(s)
     s["revision"] += 1
     return True, s
 
@@ -197,10 +258,12 @@ def transact(directory, req, catalog):
         raise ValueError("state directory must be owned and private")
     if not all(text(req.get(k)) for k in ("owner_ref","profile_ref")):
         raise ValueError("owner and profile required")
-    fd = os.open(directory / ".lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    reviewing = req.get("op") == "status"
+    flags = os.O_RDONLY if reviewing else os.O_RDWR | os.O_CREAT
+    fd = os.open(directory / ".lock", flags | os.O_NOFOLLOW, 0o600)
     try:
         private_file(fd)
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        fcntl.flock(fd, fcntl.LOCK_SH if reviewing else fcntl.LOCK_EX)
         path = directory / "state.json"
         try:
             rfd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
@@ -217,6 +280,10 @@ def transact(directory, req, catalog):
             s = read_json(stream)
         if (s["owner_ref"],s["profile_ref"]) != (req["owner_ref"],req["profile_ref"]):
             raise ValueError("owner/profile mismatch")
+        if reviewing:
+            if expiry(s["expires_at"]) <= now():
+                return {"expired": True}
+            return interview_status(catalog, s, req.get("route", "personalization"))
         changed, s = update(s,req,catalog)
         if changed:
             if s is None:

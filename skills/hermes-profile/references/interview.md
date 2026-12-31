@@ -48,6 +48,14 @@ For a personal assistant or personal coordinator: owner/target identification ->
 ## Progressive setup
 Quick personal setup starts with the core personalization phase, then confirms mission, role, required delivery/evidence bar, scope, authority and applicable runtime dependencies. Other roles start with purpose and scope. Record all catalog axes/domains, but defer optional style choices rather than manufacturing answers. A deferred preference has no personalized rule; a deferred capability stays disabled. Validate and approve the exact limited plan. Re-interview only affected topics when the owner explicitly requests it or during normal onboarding for a new, never-asked required decision; a skipped personal interview item is never re-asked automatically. Do not force a recurring questionnaire.
 
+## 개인화 설정 재검토
+
+“개인화 설정 재검토”, “업데이트한 스킬과 지금 설정 비교”는 읽기 전용이다. 현황 요청에는 진행 상태만 보고한다. 두 요청 모두 질문을 열거나 재개하지 않는다. 저장소 초기화, 답변 가져오기, 파일 쓰기, 업데이트, 테스트 세션 생성도 하지 않는다.
+
+1. 소유자와 실제 대상 프로필을 확인한다. 프로젝트 표시명만으로 프로필을 단정하지 않는다. 업데이트 비교는 요청한 저장소의 조회 시점 커밋과 대상 설치본의 SKILL.md, 카탈로그, 실행 코드, 관련 지침의 차이를 확인한다. 같은 버전 문자열만으로 일치 판정하지 않는다. 실제 세션에서 어느 파일을 읽었는지 확인할 수 없으면 로드 버전은 미확인이다. 로컬 변경분을 구분하고 다른 소유자의 자료는 열지 않는다.
+2. 동의한 기존 비공개 저장소에서만 references/interview-storage.md의 status를 사용한다. 핵심 또는 전체 범위와 항목별 상태를 요약한다. 일시 중단·수정 중인 질문은 별도로 표시하며 분모에 다시 더하지 않는다. 저장소가 없거나 만료·접근 불가이면 진행률은 미확인이다. 대화의 카드 개수를 설정 완료 수로 세지 않는다.
+3. 같은 소유자의 허용된 근거만 대조한다. 대화에서 확인한 선호, 저장된 응답, 승인된 변경, 실제 적용 파일, 새 세션 동작 검증을 구분한다. 생략한 항목을 답으로 추정하지 않는다. 충돌과 누락, 현재 유효한 대기 시간, 가장 먼저 필요한 조치만 간결하게 보고한다. 원문·비밀·개인 식별 정보는 노출하지 않는다.
+
 ## 한국어 개인화 인터뷰 — 명시적 독립 모드
 
 ### 명령
@@ -74,7 +82,7 @@ Quick personal setup starts with the core personalization phase, then confirms m
 ### 결과와 상태 처리
 scripts/interview_state.py로 실제 native clarify 결과를 평가하고, references/interview-storage.md의 원자적 상태 갱신 계약을 실행한다. 기존에 검증된 조건부 저장 경로를 우선하고, 없으면 동의한 비공개 로컬 POSIX 디렉터리에 scripts/interview_store.py를 사용할 수 있다. 이 스크립트는 native clarify를 호출하지 않으며 에이전트가 begin → 실제 clarify → finish 순으로 연결한다. 저장 경로를 검증할 수 없으면 단일 세션만 지원한다고 명시한다. 요청 ID·revision·소유자·프로필을 재확인해 만료된 카드, 중복 응답, 다른 세션의 결과가 저장을 덮어쓰지 못하게 한다.
 - outcome=submitted, 단일 응답, 정확한 질문 문자열 및 정상 answered 값: 사용자의 선택을 확정한다. 자유 응답이 모호하거나 기존 규칙과 충돌하면 같은 항목에 대한 다음 clarify 한 개로 의미를 확인하고 그 전에는 확정하지 않는다.
-- 명시적 건너뛰기 선택 또는 submitted/skipped (Other에 정확히 '건너뛰기'를 입력한 경우도 예약어로 동일 처리): 답 없는 skipped로 저장하고 다음 미질문 항목으로 진행한다.
+- ‘건너뛰기’를 단독 선택하거나 직접 입력한 경우에만 건너뜀으로 기록한다. 화면을 닫거나 취소해도 빈 submitted/skipped가 반환되는 환경이 있다. 빈 응답은 기본적으로 일시 중단한다. 취소와 별도 Skip 동작이 구별되는지 검증한 환경에서만 references/interview-storage.md의 distinct_skip을 사용한다.
 - timed_out, cancelled, undelivered, 오류, malformed, unanswered: 현재 항목 유지, 일시 중단. 임의 답변, 자동 재시도, 다음 질문 금지. 사용자 명시적 시작/계속 시에만 현재 질문을 다시 연다. 만료 뒤 늦은 응답은 자동 반영하지 않는다.
 - 사용자가 중단하거나 다른 일반 업무를 요청하면 인터뷰를 중단한다. 일반 업무는 별도로 처리한다. 사용자가 돌아오기 전 인터뷰 재개 금지.
 - 저장 완료를 확인한 이후에만 다음 카드를 열 수 있다. 명시적 수정 중 건너뛰기/만료는 이전 확정 답을 지우지 않는다. 한 번에 하나의 질문만 열고, 질문 사이 일반 텍스트 설문을 추가하지 않는다.

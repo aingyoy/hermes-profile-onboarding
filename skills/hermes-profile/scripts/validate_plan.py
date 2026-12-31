@@ -137,6 +137,12 @@ def check_interview_catalog(catalog, need):
              and len(set(x.strip() for x in choices)) == len(choices) and all(x.strip() != "건너뛰기" for x in choices),
              "invalid topic choices: " + key)
         need(type(row.get("multi_select")) is bool, "missing selection mode: " + key)
+        if "detail_required_ko" in row:
+            labels = row["detail_required_ko"]
+            need(isinstance(labels, list) and bool(labels) and all(map(nonblank, labels))
+                 and isinstance(choices, list) and all(map(nonblank, choices))
+                 and set(labels) < set(choices) and row.get("multi_select") is False
+                 and nonblank(row.get("detail_question_ko")), "invalid detail choices: " + key)
         if "scenario" in row:
             need(row["scenario"] in catalog["scenarios"], "invalid topic scenario: " + key)
     known = set(axis_ids) | set(by_id)
@@ -181,6 +187,11 @@ def check_interview_items(plan, topics, test_ids, need, draft=False):
         need(disp in ("retain_only", "apply"), "invalid topic disposition: " + key)
         base = {"status", "value", "source_ref", "disposition"}
         if disp == "apply":
+            value = item.get("value")
+            labels = topics[key].get("detail_required_ko", [])
+            if isinstance(value, str) and isinstance(labels, list):
+                need(value.strip() not in labels,
+                     "specific value required before application: " + key)
             need(set(item) == base | {"target", "rule", "test_id"}, "invalid applied topic fields: " + key)
             target, rule, test = item.get("target"), item.get("rule"), item.get("test_id")
             need(nonblank(target) and nonblank(rule) and nonblank(test), "missing topic application mapping: " + key)

@@ -31,7 +31,7 @@ class StoreTests(unittest.TestCase):
 
     def finish(self,s,outcome="submitted",answer="선택",**kwargs):
         r = {"outcome":outcome,"responses":[{"question":s["pending"]["card"]["question"].strip(),
-              "choices_offered":s["pending"]["card"]["choices"],
+              "choices_offered":s["pending"]["card"].get("choices"),
               "status":"answered","user_response":answer}]}
         return self.call("finish",expected_revision=s["revision"],request_id=s["pending"]["request_id"],
                          result=r,confirmed=True,source_ref="fixture",**kwargs)
@@ -150,6 +150,157 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(paused["phase"],"paused")
         self.assertEqual(paused["items"]["topic.values"]["value"],values)
 
+    def test_blank_skip_requires_distinct_transport(self):
+        s = self.begin()
+        def blank(state):
+            pending = state["pending"]
+            card = pending["card"]
+            row = {"question":card["question"], "choices_offered":card["choices"],
+                   "status":"skipped", "user_response":None}
+            return self.call("finish", expected_revision=state["revision"], request_id=pending["request_id"],
+                             result={"outcome":"submitted", "responses":[row]})
+        paused = blank(s)
+        self.assertEqual(paused["phase"], "paused")
+        self.assertEqual(paused["items"], {})
+        resumed = self.begin(paused["revision"], explicit_resume=True, distinct_skip=True)
+        self.assertEqual(blank(resumed)["items"]["tone"], {"status":"skipped","value":None})
+
+    def test_axis_id_bound_to_presented_options(self):
+        import copy
+        s = self.begin()
+        choice = s["pending"]["card"]["choices"][1]
+        changed = copy.deepcopy(CAT)
+        axis = next(a for a in changed["axes"] if a["id"] == "tone")
+        axis["options"][1]["id"] = "changed"
+        with patch.dict(CAT, changed):
+            saved = self.finish(s, answer=choice)
+        self.assertEqual(saved["items"]["tone"]["choice"], "B")
+        edit = self.begin(saved["revision"], explicit=True, revisit="tone")
+        custom = self.finish(edit, answer="직접 입력한 예시")
+        self.assertNotIn("choice", custom["items"]["tone"])
+
+    def test_status_read_only_projection_and_expiry(self):
+        s = self.finish(self.begin(), answer="private-answer")
+        s = self.finish(self.begin(s["revision"]), answer="건너뛰기")
+        s = self.call("seed", expected_revision=s["revision"], id="topic.humor",
+                      status="withdrawn", value=None, source_ref="private-source")
+        s = self.begin(s["revision"], explicit=True, revisit="tone")
+        before = (self.dir / "state.json").stat()
+        with patch.object(store, "write_atomic", side_effect=AssertionError):
+            report = self.call("status")
+            self.assertEqual(report["counts"], {"confirmed":1, "skipped":1, "withdrawn":1, "unanswered":34})
+            self.assertEqual(report["items"]["confirmed"], ["tone"])
+            self.assertEqual((report["phase"], report["current"]), ("active", "tone"))
+            core = self.call("status", route="personal_core")
+            self.assertEqual(core["total"], len(CAT["korean_interview"]["core_order"]))
+            self.assertEqual(sum(core["counts"].values()), core["total"])
+            self.assertEqual(core["items"]["withdrawn"], [])
+            for secret in ("private-answer", "private-source", "synthetic-owner", "fixture",
+                           s["pending"]["request_id"], s["pending"]["card"]["question"]):
+                self.assertNotIn(secret, json.dumps(report, ensure_ascii=False))
+            with self.assertRaises(ValueError):
+                self.call("status", profile_ref="foreign")
+            with patch.object(store, "now", return_value=store.expiry("2100-01-01T00:00:00Z")):
+                self.assertEqual(self.call("status"), {"expired":True})
+        self.assertEqual((self.dir / "state.json").stat().st_mtime_ns, before.st_mtime_ns)
+        self.assertEqual(self.call("read"), s)
+
+    def test_status_does_not_initialize_a_directory(self):
+        empty = self.dir / "empty"
+        empty.mkdir(mode=0o700)
+        with self.assertRaises(FileNotFoundError):
+            store.transact(empty, dict(self.base, op="status"), CAT)
+        self.assertEqual(list(empty.iterdir()), [])
+
+    def test_seed_after_timeout_does_not_reopen_recorded_items(self):
+        for status in ("confirmed", "skipped", "withdrawn"):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp:
+                directory = Path(tmp).resolve()
+                def call(op, **kw):
+                    return store.transact(directory, dict(self.base, op=op, **kw), CAT)
+                call("init", consent_ref="fixture", expires_at="2099-01-01T00:00:00Z")
+                card = call("begin", expected_revision=0, route="personalization")
+                paused = call("finish", expected_revision=card["revision"],
+                              request_id=card["pending"]["request_id"], result={"outcome":"timed_out"})
+                saved = call("seed", expected_revision=paused["revision"], id="tone", status=status,
+                             value="brief" if status == "confirmed" else None, source_ref="prior")
+                self.assertIsNone(saved["current"])
+                with self.assertRaises(ValueError):
+                    call("begin", expected_revision=saved["revision"], route="personalization")
+                resumed = call("begin", expected_revision=saved["revision"], route="personalization",
+                               explicit_resume=True)
+                self.assertEqual(resumed["current"], "topic.speech_register")
+
+    def test_withdraw_paused_edit_can_continue(self):
+        s = self.finish(self.begin())
+        edit = self.begin(s["revision"], explicit=True, revisit="tone")
+        paused = self.finish(edit, outcome="cancelled")
+        s = self.call("withdraw", explicit=True, expected_revision=paused["revision"], id="tone")
+        self.assertEqual(s["phase"], "paused")
+        resumed = self.begin(s["revision"], explicit_resume=True)
+        self.assertEqual(resumed["current"], "topic.speech_register")
+        self.assertEqual(resumed["items"]["tone"]["status"], "withdrawn")
+
+    def test_edit_while_paused_restores_the_interrupted_question(self):
+        s = self.finish(self.begin())
+        paused = self.finish(self.begin(s["revision"]), outcome="timed_out")
+        edit = self.begin(paused["revision"], explicit=True, revisit="tone")
+        self.assertEqual(self.call("status")["suspended"], paused["current"])
+        saved = self.finish(edit, answer="revised")
+        self.assertEqual((saved["phase"], saved["current"]), ("paused", paused["current"]))
+        self.assertEqual(saved["items"]["tone"]["value"], "revised")
+        with self.assertRaises(ValueError):
+            self.begin(saved["revision"])
+        self.assertEqual(self.begin(saved["revision"], explicit_resume=True)["current"], paused["current"])
+
+    def test_focused_address_without_prior_interview(self):
+        with self.assertRaises(ValueError):
+            self.begin(revisit="topic.address")
+        with self.assertRaises(ValueError):
+            self.begin(revisit="unknown", explicit=True)
+        s = self.begin(revisit="topic.address", explicit=True)
+        s = self.finish(s, answer="이름이나 닉네임")
+        self.assertNotIn("topic.address", s["items"])
+        self.assertEqual(s["phase"], "needs_detail")
+        saved = self.finish(self.begin(s["revision"]), answer="하늘")
+        self.assertEqual(set(saved["items"]), {"topic.address"})
+        self.assertEqual(saved["items"]["topic.address"]["value"], "하늘")
+        self.assertIsNone(saved["pending"])
+        self.assertIsNone(saved["current"])
+
+    def test_legacy_paused_skip_is_not_edit_permission(self):
+        s = self.finish(self.begin(), answer="건너뛰기")
+        s.update(current="tone", phase="paused")
+        store.write_atomic(self.dir, s)
+        resumed = self.begin(s["revision"], explicit_resume=True)
+        self.assertEqual(resumed["current"], "topic.speech_register")
+
+    def test_address_needs_a_literal_and_preserves_previous_choice(self):
+        key = "topic.address"
+        with self.assertRaises(ValueError):
+            self.call("seed", expected_revision=0, id=key, status="confirmed",
+                      value="이름이나 닉네임", source_ref="prior")
+        s = self.call("seed", expected_revision=0, id=key, status="confirmed",
+                      value="기존 호칭", source_ref="prior")
+        for category in ("이름이나 닉네임", "직함이나 정해진 호칭"):
+            edit = self.begin(s["revision"], explicit=True, revisit=key)
+            s = self.finish(edit, answer=category)
+            self.assertEqual((s["phase"], s["current"]), ("needs_detail", key))
+            self.assertTrue(self.call("status")["needs_detail"])
+            detail = self.begin(s["revision"])
+            self.assertNotIn("choices", detail["pending"]["card"])
+            paused = self.finish(detail, outcome="timed_out")
+            self.assertEqual(paused["items"][key]["value"], "기존 호칭")
+            again = self.begin(paused["revision"], explicit_resume=True)
+            self.assertEqual(detail["pending"]["card"], again["pending"]["card"])
+            s = self.finish(again, answer="건너뛰기")
+            self.assertEqual(s["items"][key]["value"], "기존 호칭")
+        edit = self.begin(s["revision"], explicit=True, revisit=key)
+        s = self.finish(edit, answer="직함이나 정해진 호칭")
+        saved = self.finish(self.begin(s["revision"]), answer="팀장님")
+        self.assertEqual(saved["items"][key]["value"], "팀장님")
+        self.assertFalse(self.call("status")["needs_detail"])
+
     def test_complete_interview_round_trip(self):
         ids = store.interview_order(CAT, "personalization")
         rev = 0
@@ -164,6 +315,10 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(s["phase"], "idle")
             expected[key] = answer
             self.assertEqual(s["items"][key]["value"], answer)
+            if key.startswith("topic."):
+                self.assertNotIn("choice", s["items"][key])
+            else:
+                self.assertEqual(s["items"][key]["choice"], "A")
             self.assertEqual(self.call("read"), s)
             rev = s["revision"]
         final = self.begin(rev)
