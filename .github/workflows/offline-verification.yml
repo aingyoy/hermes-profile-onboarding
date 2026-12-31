@@ -1,0 +1,40 @@
+name: Offline skill verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'skills/**'
+      - 'tests/**'
+      - 'install.py'
+      - '.github/workflows/offline-verification.yml'
+  pull_request:
+    paths:
+      - 'skills/**'
+      - 'tests/**'
+      - 'install.py'
+      - '.github/workflows/offline-verification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: NousResearch/hermes-agent
+          ref: 74332c830d78af5447266b270804edccf6322d10
+          path: .upstream-contract
+          persist-credentials: false
+          sparse-checkout: |
+            tools/clarify_tool.py
+            approval/clarify_gateway.py
+          sparse-checkout-cone-mode: false
+      - name: Run offline tests and pinned upstream contract
+        env:
+          HERMES_CONTRACT_SOURCE: .upstream-contract
+        run: python3 -m unittest discover -s tests -v

@@ -149,3 +149,23 @@ class StoreTests(unittest.TestCase):
         paused = self.finish(edit,answer=[values[0],"건너뛰기"])
         self.assertEqual(paused["phase"],"paused")
         self.assertEqual(paused["items"]["topic.values"]["value"],values)
+
+    def test_complete_interview_round_trip(self):
+        ids = store.interview_order(CAT, "personalization")
+        rev = 0
+        expected = {}
+        for key in ids:
+            s = self.begin(rev)
+            self.assertEqual(s["current"], key)
+            card = s["pending"]["card"]
+            available = [x for x in card["choices"] if x != "건너뛰기"]
+            answer = available[:2] if card["multi_select"] else available[0]
+            s = self.finish(s, answer=answer)
+            self.assertEqual(s["phase"], "idle")
+            expected[key] = answer
+            self.assertEqual(s["items"][key]["value"], answer)
+            self.assertEqual(self.call("read"), s)
+            rev = s["revision"]
+        final = self.begin(rev)
+        self.assertIsNone(final["pending"])
+        self.assertEqual({k:v["value"] for k,v in final["items"].items()}, expected)
