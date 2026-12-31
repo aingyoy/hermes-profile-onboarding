@@ -1,4 +1,9 @@
 # Changes
+## 0.8.0
+- Personal-first onboarding for owner-facing personal assistants and coordinators; preserve work-first specialist, reviewer, operator and nonpersonal coordinator routes. Explicit personalization remains independent and never starts in routine chat.
+- Add 10 optional communication/relationship facets (speech register, humor, address, emotional response, answer order, sentence length, adaptation, routine/professional/urgent exceptions), plus coach through the relationship choice/Other. Preserve all prior IDs and meanings, schema 5 and catalog choice revision. Interview metadata v2 defines core/full question order; no forced re-interview or permission expansion.
+- Add ordering helper and regression fixtures, targeted personalization application and real-surface acceptance criteria. Native card delivery, state persistence and actual behavior remain environment-specific; no new runtime/service.
+
 ## 0.7.0
 - Explicit Korean personalization interview before role/mission setup, with native one-question clarify cards, no routine auto-interview, stable question IDs, confirmed-answer reuse, explicit skip/revisit and timeout pause.
 - Translate existing 12 axes and add 15 optional domain facets; no new behavioral axes or permission grants. Interview metadata version is independent of the unchanged plan schema and catalog choice revision.

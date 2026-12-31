@@ -53,7 +53,36 @@ class InterviewTests(unittest.TestCase):
         self.assertEqual(len(cat["axes"]),12)
         self.assertTrue(all(a.get("question_ko") and a.get("scenario_ko") for a in cat["axes"]))
         topics = cat["korean_interview"]["topics"]
-        self.assertEqual(len({t["id"] for t in topics}),15)
-        self.assertTrue(all(t["optional"] and 1 <= len(t["choices_ko"]) <= 3 for t in topics))
+        self.assertEqual(len({t["id"] for t in topics}),25)
+        self.assertTrue(all(t["optional"] and 1 <= len(t["choices_ko"]) <= 4 for t in topics))
         domains = {d["id"] for d in json.loads((ROOT / "templates/profile-plan.json").read_text(encoding="utf-8"))["domains"]}
         self.assertTrue(all(t["domain"] in domains for t in topics))
+
+def test_personal_first_order_and_existing_state(self):
+        cat = json.loads((ROOT / "templates/choice-catalog.json").read_text(encoding="utf-8"))
+        core = state.interview_order(cat, "personal_core")
+        full = state.interview_order(cat, "personalization")
+        self.assertEqual(core[0], "tone")
+        self.assertEqual(full[:len(core)], core)
+        self.assertEqual(len(full), 37)
+        self.assertIn("topic.emotional_response", core)
+        self.assertNotIn("delegation", core)
+        items = {"tone":{"status":"confirmed"}, "topic.speech_register":{"status":"skipped"}}
+        self.assertEqual(state.next_question(core, items), "topic.relationship")
+        self.assertEqual(state.next_question(full, items, "topic.growth_goal"), "topic.growth_goal")
+        self.assertEqual(state.next_question(core, items, "tone"), "topic.relationship")
+
+    def test_order_validation_and_v1_ids(self):
+        cat = json.loads((ROOT / "templates/choice-catalog.json").read_text(encoding="utf-8"))
+        spec = cat["korean_interview"]
+        ids = {t["id"] for t in spec["topics"]}
+        old = {"values","goals","interests","reasoning","tradeoffs","risk_preference","root_cause",
+               "routine","knowledge","motivation","relationship","avoidances","format","privacy_preference","growth_goal"}
+        self.assertTrue({"topic." + i for i in old} <= ids)
+        scenarios = set(cat["scenarios"])
+        self.assertTrue(all(t["scenario"] in scenarios for t in spec["topics"] if "scenario" in t))
+        with self.assertRaises(ValueError):
+            state.interview_order(cat, "specialist")
+        spec["personal_order"].append("tone")
+        with self.assertRaises(ValueError):
+            state.interview_order(cat, "personalization")

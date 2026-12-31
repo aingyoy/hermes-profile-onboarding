@@ -33,3 +33,21 @@ def is_current(pending, owner_ref, profile_ref, request_id, revision):
             and type(revision) is int and all(pending.get(k) == v for k, v in (
                 ("owner_ref", owner_ref), ("profile_ref", profile_ref),
                 ("request_id", request_id), ("revision", revision))))
+
+def interview_order(catalog, route):
+    """Return the configured stable-ID order; no UI/state changes."""
+    spec = catalog["korean_interview"]
+    axis_ids = [a["id"] for a in catalog["axes"]]
+    topic_ids = [t["id"] for t in spec["topics"]]
+    known = axis_ids + topic_ids
+    full = spec["personal_order"]
+    core = spec["core_order"]
+    if (len(set(known)) != len(known) or len(full) != len(known)
+            or set(full) != set(known) or not core
+            or full[:len(core)] != core or len(set(core)) != len(core)):
+        raise ValueError("invalid interview order")
+    if route == "personal_core":
+        return list(core)
+    if route == "personalization":
+        return list(full)
+    raise ValueError("unknown personalization interview route")

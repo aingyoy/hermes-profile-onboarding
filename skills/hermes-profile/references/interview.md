@@ -1,7 +1,7 @@
 # Adaptive profile interview
 
 ## Interaction protocol
-One question per turn. Start with "What should this agent reliably accomplish for you?" Ask for one real example, expected output and unwanted behavior. Translate vague answers into a proposed operational rule and confirm. Do not ask about details discoverable from the runtime. Offer quick setup (conservative proposed defaults reviewed at the end), detailed setup (all relevant choices), and targeted review (only changed domains plus impacted dependencies). The user can say pause, skip, recommend, change or resume. Reuse confirmed answers. If the interview owner differs from the requester, gather that owner's private preferences separately. Keep an owner-scoped checklist of unresolved applicable domains; never present a large questionnaire by default.
+One question per turn. Choose the route below from the explicit setup request. For a personal assistant or personal coordinator, start with the first eligible core personalization question, normally tone; do not require a completed work/mission/role interview. For a specialist, reviewer, operator, nonpersonal coordinator or transient worker, start with "What should this agent reliably accomplish for you?" and a real task example. For a targeted repair, start with the affected issue only. Translate vague answers into a proposed operational rule and confirm. Do not ask about details discoverable from the runtime. Offer quick setup (core applicable questions and conservative proposed defaults reviewed at the end), detailed setup (all relevant choices), and targeted review (only changed domains plus impacted dependencies). No proposed default counts as an answer. The user can say pause, skip, recommend, change or resume. Reuse confirmed answers. If the interview owner differs from the requester, gather that owner's private preferences separately. Keep an owner-scoped checklist of unresolved applicable domains; never present a large questionnaire by default.
 
 ## Common coverage matrix
 Each row may require several separate turns. Ask only unresolved consequential questions.
@@ -31,7 +31,7 @@ Each row may require several separate turns. Ask only unresolved consequential q
 | Review | Confirm exact revision, pending items, tested vs untested, and whether to apply now. |
 
 ## Role branches
-- Personal assistant: daily/weekly tasks, planning habits, preferred challenge style, delegation consent, privacy boundaries, individual output examples, remembered preferences vs situational choices, and reporting cadence. Do not assume family members can access one another's data.
+- Personal assistant or personal coordinating agent: begin with the owner relationship, speech, preferred communication, values, judgment, emotional response, dislikes and adaptation; then daily/weekly tasks, planning habits, delegation consent, privacy boundaries, individual output examples, remembered preferences vs situational choices, and reporting cadence. Do not assume family members can access one another's data.
 - Shared specialist: domain, accepted inputs, deliverables, evidence rubric, caller list, per-request workspace, tool/model specialization, caller-specific retention off by default, shared learning approval and conflict handling. Usually no standing gateway unless needed.
 - Reviewer: independence, review scope, severity rubric, evidence, access to source and tests, false-positive handling, whether fixes are allowed. Recommend separate review and implementation permissions; no self-approval.
 - Operator: assets, read-only diagnostics vs repair, maintenance windows, escalation, backups and tested restore, privileged operations and emergency stop. No destructive action by default.
@@ -43,10 +43,10 @@ Each row may require several separate turns. Ask only unresolved consequential q
 Show examples of behavior: normal request, ambiguous request, delegation, failed task, forbidden action, and new preference. Ask the owner to correct anything. Resolve contradictions; prefer explicit current instructions over inferred habits within authorized boundaries. Record every unresolved choice as deferred or blocked. No approval means no live changes.
 
 ## Choices and dependencies
-Ask role-specific questions in dependency order: purpose -> scope -> behavior axes -> professional modules -> discover native capabilities -> authority -> collaboration -> learning and review -> application. Ask whether a restriction such as spending approval is mandatory and encode it in action_constraints (deny/ask); derive autonomy prose from permissions rather than accepting an independent contradictory permission table. For draft state use --draft, which checks shape only. At review resolve or explicitly disable deferred features; confirmed delegation and any preferences required for the intended scope are required; optional base axes may be explicitly deferred with choice null, no rule and no new permission. Present deferred items in the approval summary; do not ask every optional question before useful work. Recommend active delegation for complex work once authorized; unconfigured safe proposal is balanced. Discuss future independent review agents without requiring a permanent reviewer or a mandatory synchronous audit for every task.
+For a personal assistant or personal coordinator: owner/target identification -> core personalization -> work purpose and scope -> relevant professional modules -> native capabilities -> authority -> collaboration -> learning and review -> application. For specialists and nonpersonal roles: purpose -> scope -> relevant behavior -> professional modules -> native capabilities -> authority -> collaboration -> learning and review -> application. An explicit personalization-only request uses the independent mode and stops at preference collection. All routes still require the relevant deployment checks. Ask whether a restriction such as spending approval is mandatory and encode it in action_constraints (deny/ask); derive autonomy prose from permissions rather than accepting an independent contradictory permission table. For draft state use --draft, which checks shape only. At review resolve or explicitly disable deferred features; confirmed delegation and any preferences required for the intended scope are required; optional base axes may be explicitly deferred with choice null, no rule and no new permission. Present deferred items in the approval summary; do not ask every optional question before useful work. Recommend active delegation for complex work once authorized; unconfigured safe proposal is balanced. Discuss future independent review agents without requiring a permanent reviewer or a mandatory synchronous audit for every task.
 
 ## Progressive setup
-Quick setup confirms the mission, role, required delivery/evidence bar, scope, authority and applicable runtime dependencies. Record all catalog axes/domains, but defer optional style choices rather than manufacturing answers. A deferred preference has no personalized rule; a deferred capability stays disabled. Validate and approve the exact limited plan. Re-interview only affected topics when the owner explicitly requests it or during normal onboarding for a new, never-asked required decision; a skipped personal interview item is never re-asked automatically. Do not force a recurring questionnaire.
+Quick personal setup starts with the core personalization phase, then confirms mission, role, required delivery/evidence bar, scope, authority and applicable runtime dependencies. Other roles start with purpose and scope. Record all catalog axes/domains, but defer optional style choices rather than manufacturing answers. A deferred preference has no personalized rule; a deferred capability stays disabled. Validate and approve the exact limited plan. Re-interview only affected topics when the owner explicitly requests it or during normal onboarding for a new, never-asked required decision; a skipped personal interview item is never re-asked automatically. Do not force a recurring questionnaire.
 
 ## 한국어 개인화 인터뷰 — 명시적 독립 모드
 
@@ -61,7 +61,7 @@ Quick setup confirms the mission, role, required delivery/evidence bar, scope, a
 ### 사전 조건과 순서
 1. 본인 및 현재/명시된 프로필 식별, 저장 범위와 동의 확인. 저장 동의가 없다면 현재 세션에서만 진행하거나 종료한다. 다른 프로필 소유자의 정보를 읽지 않는다. 저장이 불가능하면 세션 간 재개를 보장하지 않는다.
 2. 기존 승인 계획/확정된 개인화/현재 저장 상태를 읽는다. 이미 같은 의미로 확정한 답을 안정 ID로 연결한다. 서로 다른 기록이 충돌하면 이전 값을 유지하고 사용자가 명시적으로 수정할 때 해결한다. 업무·직무·모델·권한 설문을 선행 조건으로 요구하지 않는다.
-3. catalog의 axes와 korean_interview.topics를 사용한다. 기존 axes의 question_ko 및 scenario_ko를 그대로 사용하고, 신규 topic은 기존 domain의 세부 항목이다. 동일 의미의 확인된 답은 재질문하지 않는다. 실제로 정보가 없는 항목만 질문한다. 기존 응답이 일부만 충족하면 미확정 부분만 질문하되 이미 건너뛴 항목은 제외한다.
+3. catalog의 axes와 korean_interview.topics를 사용한다. 한국어 개인화 우선 순서(korean_interview.personal_order)를 사용하고 기존 axes의 question_ko 및 scenario_ko를 유지한다. 개인 비서/개인 총괄 생성의 핵심 단계는 core_order만 사용하며, 명시적 개인화 인터뷰는 personal_order 전체를 사용한다. 기존 확정 답변·건너뜀·중단 상태가 새 순서보다 우선한다. 신규 topic은 기존 domain의 세부 항목이다. 동일 의미의 확인된 답은 재질문하지 않는다. 실제로 정보가 없는 항목만 질문한다. 기존 응답이 일부만 충족하면 미확정 부분만 질문하되 이미 건너뛴 항목은 제외한다.
 4. 공식 clarify의 현재 설치 버전 계약과 카드 지원 표면을 확인한다. 결과가 submitted/timed_out/cancelled/undelivered 및 answered/skipped/unanswered를 구분해야 한다. 한 번에 한 개의 활성 카드만 허용한다. 동시 세션은 같은 소유자·프로필 상태에 새 카드를 열지 않도록 기존 안전한 상태 관리/잠금을 이용한다. 지원을 확인할 수 없으면 해당 인터뷰만 중단하고 일반 업무는 계속한다.
 5. 카드 전송 직전 현재 질문 ID, 질문 문자열, 임의의 고유 요청 ID, 대상 owner/profile, 상태 revision을 저장한다(동의한 경우). 반드시 실제 native clarify를 직접 호출한다. 다음은 계약 예시이며 채팅에 JSON을 출력하는 것으로 대체하지 않는다.
 
@@ -69,7 +69,7 @@ Quick setup confirms the mission, role, required delivery/evidence bar, scope, a
 {"questions":[{"question":"업무를 판단할 때 어떤 기준을 가장 우선하기를 원하시나요?","choices":["장기 효율과 확장성","안정성과 위험 최소화","시간과 비용 절약","건너뛰기"],"multi_select":false}]}
 ```
 
-선택지는 최대 4개(명시적 건너뛰기 포함), 직접 답변은 native Other, 모든 표시 문구는 한국어로 작성한다. 추천 표시가 자동 생성되어도 답으로 간주하지 않는다. 한국어 UI 라벨을 설정할 수 없는 런타임에서는 질문/선택지는 한국어로 유지하고 네이티브 버튼 언어 제한을 알린다. 실제 카드 대신 일반 텍스트/모의 카드/별도 폼을 직접 출력하지 않는다. Hermes 자체가 전송 실패 시 텍스트로 폴백하는 표면은 이 스킬만으로 차단할 수 없으므로 실제 카드 전송을 관찰해 검증하고, 카드 전용 조건을 충족하지 못하면 추가 질문을 멈춘다.
+선택지는 최대 4개(명시적 건너뛰기 포함), 직접 답변은 native Other, 모든 표시 문구는 한국어로 작성한다. 네 가지 선호 선택지가 있는 경우 해당 설치 표면에서 별도 native skip이 실제 지원되는 것을 확인하면 네 가지를 보여주고 native skip을 사용한다. 그렇지 않으면 처음 세 가지와 건너뛰기를 표시하고 질문 본문에 네 번째 선택지를 Other로 입력할 수 있다고 명시한다. other_examples_ko가 있으면 자유 입력 예시를 본문에 짧게 표시한다. 한 카드에서 복수 선택 결과를 추정하지 않는다. 여러 선호/금기는 Other의 자유 입력에 함께 적을 수 있고 각 의미를 확인해 정규화한다. 추천 표시가 자동 생성되어도 답으로 간주하지 않는다. 한국어 UI 라벨을 설정할 수 없는 런타임에서는 질문/선택지는 한국어로 유지하고 네이티브 버튼 언어 제한을 알린다. 실제 카드 대신 일반 텍스트/모의 카드/별도 폼을 직접 출력하지 않는다. Hermes 자체가 전송 실패 시 텍스트로 폴백하는 표면은 이 스킬만으로 차단할 수 없으므로 실제 카드 전송을 관찰해 검증하고, 카드 전용 조건을 충족하지 못하면 추가 질문을 멈춘다.
 
 ### 결과와 상태 처리
 scripts/interview_state.py의 순수 상태 판정 함수를 사용해 실제 native clarify 결과를 평가한다. 이 보조 함수는 도구를 호출하거나 상태를 저장하지 않는다. 기존 승인된 비공개 저장 경로에서 한 질문을 원자적으로 처리한다. 요청 ID·revision·소유자·프로필을 재확인해 만료된 카드, 중복 응답, 다른 세션의 결과가 저장을 덮어쓰지 못하게 한다.
@@ -80,3 +80,26 @@ scripts/interview_state.py의 순수 상태 판정 함수를 사용해 실제 na
 - 저장 완료를 확인한 이후에만 다음 카드를 열 수 있다. 명시적 수정 중 건너뛰기/만료는 이전 확정 답을 지우지 않는다. 한 번에 하나의 질문만 열고, 질문 사이 일반 텍스트 설문을 추가하지 않는다.
 
 완료 시 요약만 제공한다. 선택지 답변은 선호의 확인이며 메모리 쓰기, 권한, 위임, 모델, 자동화 또는 프로필 파일 변경 승인이 아니다. 변경 적용은 기존 승인·검증 흐름을 이용한다. 기존 역할 설정이 아직 없으면 수집한 선호만 보관하고 역할/권한을 자동 생성하지 않는다.
+
+## 개인화 우선 라우팅 및 핵심 단계 (v0.8)
+
+| 요청 유형 | 기본 순서 |
+|---|---|
+| 나만의 총괄 에이전트, 개인 비서, 개인에게 전담된 참모/코치 생성·설정 | 핵심 개인화 먼저 → 업무/전문성 → 권한/도구/협업 → 적용 검증 |
+| 공유 전문가, 감사자, 운영자, 비개인 총괄, 일시적 워커 | 목적·전문성·품질 기준 먼저 → 필요한 소통 선호만 → 권한/검증 |
+| 개인화 인터뷰 시작/계속 | 역할과 무관하게 개인화 전체 순서, 기존 진행 위치 우선 |
+| 기존 프로필의 한 항목 수정 | 해당 항목만, 나머지는 보존 |
+| 일반 대화 | 인터뷰 금지 |
+
+개인 총괄/비서 요청의 첫 단계는 실제 작업 목록이 아니라 사용자가 어떤 AI와 함께 일하고 대화하고 싶은지 파악하는 것이다. 이미 목적이 분명하면 역할 선택 카드를 추가로 띄우지 않는다. 유형이 불분명하면 구분에 필요한 질문 하나만 한다. 개인화 질문은 한국어 clarify 단일 카드 규칙을 그대로 따른다. catalog의 core_order가 끝나면 사용자에게 핵심 개인화 진행 결과를 알려 주고, 원래 요청이 프로필 생성이면 남은 업무 설정으로 진행한다. 심화 항목은 사용자가 상세 인터뷰 또는 개인화 인터뷰를 명시적으로 요청했을 때 진행한다. 개인화 선택은 중요하지만 전 항목 확정은 필수가 아니다. 보류·중단·건너뛰기를 존중하고, 응답 만료 후 업무 질문으로 몰래 전환하지 않는다.
+
+질문 순서는 scripts/interview_state.py의 interview_order(catalog, route)로 얻는다. route는 personal_core 또는 personalization이며, work-first 역할에는 이 순서를 강제하지 않는다. 기존 next_question에 그 순서를 전달하고 현재 미확정 질문이 있으면 그것을 우선한다. 명시 수정/건너뜀 재개는 지정 항목으로 범위를 제한한다. 새 카탈로그로 업데이트하더라도 이전 질문 ID·답변·건너뜀 상태를 바꾸지 않는다. 새 항목만 미확정이며 일반 대화에서 자동으로 열지 않는다.
+
+### 관계와 소통 질문의 목적
+- 말투(tone)는 격식/친근함의 큰 방향, topic.speech_register는 존댓말·반말·상황별 전환, topic.humor는 유머 허용, topic.address는 호칭이다. 문장 길이는 topic.sentence_length, 정보 깊이는 detail, 정보 순서는 topic.answer_order, 산출물 표현은 topic.format을 사용한다.
+- topic.relationship은 비서·참모·동료·코치라는 대화 관계이지 실행 권한 또는 직무 역할이 아니다. decision/challenge/initiative는 결정 책임, 반론, 선제성의 실제 행동을 결정한다.
+- topic.emotional_response는 감정적인 대화에서 공감과 해결책의 비중만 정한다. 정서·건강 상태를 추론하거나 저장하지 않는다. topic.avoidances는 구체적인 금기 행동을 수집하며 사실성·정직·객관성은 모든 선택에 공통이다.
+- learning은 개선을 언제 제안할지, topic.adaptation는 사용자 취향에 맞춰 어떻게 적응할지, topic.privacy_preference는 기억의 희망 범위이다. 어느 답변도 쓰기·공유 허가가 아니다.
+- topic.context_routine/professional/urgent는 각각 일상/업무/긴급 상황의 말투, 관계, 답변 스타일에서 달라지는 부분만 수집한다. 학습 상황의 기본 설명은 teaching으로 재사용한다. 기존 상황별 답변이 있으면 재질문하지 않는다. 구체적인 예외를 해당 시나리오에 연결하며, 권한·안전·사실성·검증 요건을 완화하지 않는다.
+
+공식 clarify 계약은 설치 버전과 표면에서 확인한다. 참고: https://hermesagent.com/docs/reference/tools-reference 및 https://hermesagent.com/docs/user-guide/messaging .
