@@ -20,6 +20,8 @@ A generated profile should contain a short verified standing instruction: "Befor
 
 ## Paseo and mobile card delivery
 
+Paseo can display a conversation without serving as a task dispatcher. Hermes internal delegation does not automatically create Paseo workspaces. If visible separate workers are requested for a work task, verify the current session exposes the intended Paseo creation and status tools, authorization, independent tasks, result collection and cancellation. A past creation or the presence of a provider does not prove current parallel execution. An interview belongs in one owner conversation.
+
 - Verify the intended workspace, effective Hermes home, selected provider/model and authenticated owner in the actual session. Keep automatic routing and connected channels intact. If the session lacks clarify, compare the target launcher's new-session and resume behavior, disabled toolsets and the installed ACP adapter. A newer GitHub release does not establish which code this session loaded.
 - Before a requested interview, check that the active surface supports the next card. A form, a single-choice permission adapter and a device that actually returns multiple choices have different capabilities. Verify multi-select and direct input when needed. Keep Skip separate from cancellation. Never treat an unrelated execution approval as an answer. If the surface cannot represent the question, pause that item without silently changing the selection mode.
 - On an authorized live run, distinguish the outgoing card, display on the intended device, submitted result and committed state. A pending request alone proves only the first step. Reuse the existing conversation when possible. Do not create a recorded session or modify a provider during a review.

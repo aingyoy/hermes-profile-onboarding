@@ -1,7 +1,7 @@
 ---
 name: hermes-profile
 description: Create, personalize, audit or repair a Hermes agent profile. Includes read-only personalization review (개인화 설정 재검토), Korean card interviews (개인화 인터뷰 시작/계속/현황/중단/수정), model routing and collaboration. Not for routine task execution.
-version: 0.11.0
+version: 1.1.0
 author: aingyoy
 platforms: [linux, macos]
 metadata:
@@ -28,6 +28,8 @@ When the authenticated owner explicitly asks "개인화 인터뷰 시작" or an 
 3. Read references/interview.md. Ask one consequential question at a time, reusing known answers. Offer a reasoned suggestion and a safe skip where applicable. Select the interview route from the owner's expressed intended relationship, without requiring a completed role/mission form. For a personal assistant or personal coordinating agent (personal or owner-facing orchestrator), start with core personalization using the native one-question clarify procedure: how to communicate, address the owner, relate, respond to emotions, reason, disagree, take initiative and adapt. Personalization is a first-class design phase, not an optional appendix. Answers remain voluntary; skip/pause are honored. Then proceed to mission, professional modules, authority, tools, delegation, evidence and recovery. For specialist, reviewer, operator, nonpersonal coordinator or transient worker, start with purpose, scope and competence; collect only relevant interaction preferences. If route is unclear, ask one brief purpose/relationship question. For explicit personalization-only commands, never gate on role. For repairs ask only about affected decisions and preserve existing approved values. No route applies settings before approval.
 
 4. For tap-to-answer setup see references/native-first.md. Preserve existing project routing, model selection, channel connections and other owners' boundaries. An interview-only request authorizes questions within its scope. Do not infer consent to persist, create a recorded session, send externally or apply changes.
+
+5. When continuing after an update, use the recovery procedure in references/interview.md. Preserve earlier explicit answers, subsequent corrections and owner boundaries. A request to continue a personal interview does not start parallel workers.
 
 ## Design
 

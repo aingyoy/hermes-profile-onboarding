@@ -1,5 +1,9 @@
 # Changes
 
+## 1.1.0
+- Document how to resume a mobile interview from an archived conversation or verified same-owner records after a skill update.
+- Separate mobile interaction, native Hermes delegation and explicitly requested Paseo workers. Preserve the existing interview format, catalog IDs and plan schema.
+
 ## 0.11.0
 - Add a read-only Korean personalization review and a value-free status report for the core or full interview. Distinguish repository, installation, session, saved choices and applied behavior.
 - Fix resume after importing a prior decision or withdrawing a paused edit. Preserve an interrupted question across a focused correction and keep previously withdrawn items withdrawn on skip.
