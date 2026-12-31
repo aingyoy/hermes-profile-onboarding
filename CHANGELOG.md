@@ -1,4 +1,8 @@
 # Changes
+## 0.9.1
+- Require each applied interview rule to match its entire proposed change. Put each rule in a separate change entry and review affected plans again.
+- Reject the reserved Korean skip label even when surrounded by whitespace.
+
 ## 0.9.0
 - Address v0.7 audit against v0.8: explicit native-card-only single-select policy, trimmed question matching, reserved skip, neutral choice notice and reuse mapping.
 - Add opt-in local POSIX transactional draft state helper (native verified storage preferred), CAS/revision, owner/profile binding, atomic file updates, pause/recovery, retention and withdrawal. No daemon or database; unsupported environments use session-only collection.

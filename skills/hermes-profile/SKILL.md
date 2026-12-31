@@ -1,7 +1,7 @@
 ---
 name: hermes-profile
 description: Create, personalize, audit or repair a Hermes agent profile. Personal assistants and personal coordinators are personalization-first. Includes explicit Korean personalization interview (개인화 인터뷰 시작/계속/현황/중단/수정), model routing and collaboration. Not for routine task execution.
-version: 0.9.0
+version: 0.9.1
 author: aingyoy
 platforms: [linux, macos]
 metadata:

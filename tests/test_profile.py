@@ -492,6 +492,10 @@ class InterviewPlanTests(unittest.TestCase):
             "disposition":"apply","target":"AGENTS.md","rule":"Use honorifics.","test_id":"discovery"}}
         p["proposed_changes"].append({"target":"AGENTS.md","change":"Use honorifics."})
         self.assertEqual(v.validate(p, CAT), [])
+        for change in ("Never Use honorifics.", "Use honorifics. Only on weekends."):
+            p["proposed_changes"][-1]["change"] = change
+            self.assertTrue(any("exact topic rule" in e for e in v.validate(p, CAT)))
+        p["proposed_changes"][-1]["change"] = "Use honorifics."
         p["interview_items"]["topic.speech_register"]["rule"] = "Unplanned behavior."
         self.assertTrue(any("exact topic rule" in e for e in v.validate(p, CAT)))
         p["interview_items"]["topic.speech_register"]["rule"] = "Use honorifics."
@@ -500,6 +504,12 @@ class InterviewPlanTests(unittest.TestCase):
         self.assertTrue(any("consented memory" in e for e in v.validate(p, CAT)))
         p["interview_items"]["topic.speech_register"]["test_id"] = "missing"
         self.assertTrue(any("acceptance test" in e for e in v.validate(p, CAT)))
+
+    def test_reserved_skip_after_trim(self):
+        import copy
+        catalog = copy.deepcopy(CAT)
+        catalog["korean_interview"]["topics"][0]["choices_ko"][0] = " 건너뛰기 "
+        self.assertTrue(any("invalid topic choices" in e for e in v.validate(sample(), catalog)))
 
     def test_invalid_catalog_mapping(self):
         import copy
