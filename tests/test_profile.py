@@ -467,5 +467,41 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(len(v.DOMAINS), len(v.TEMPLATE["domains"]))
 
 
+
+# Topic plan contract tests; no live profile writes.
+class InterviewPlanTests(unittest.TestCase):
+    def test_optional_and_digest_bound(self):
+        p = sample()
+        p.pop("interview_items", None)
+        self.assertEqual(v.validate(p, CAT), [])
+        approve(p)
+        p["interview_items"] = {"topic.speech_register":{"status":"confirmed","value":"존댓말","source_ref":"fixture","disposition":"retain_only"}}
+        self.assertTrue(v.validate(p, CAT, True))
+        approve(p)
+        self.assertEqual(v.validate(p, CAT, True), [])
+
+    def test_skip_unknown_and_apply_mapping(self):
+        p = sample()
+        p["interview_items"] = {"topic.speech_register":{"status":"skipped","value":None}}
+        self.assertEqual(v.validate(p, CAT), [])
+        p["interview_items"]["topic.speech_register"]["value"] = "반말"
+        self.assertTrue(v.validate(p, CAT))
+        p["interview_items"] = {"tone":{"status":"skipped","value":None}}
+        self.assertTrue(v.validate(p, CAT))
+        p["interview_items"] = {"topic.speech_register":{"status":"confirmed","value":"존댓말","source_ref":"fixture",
+            "disposition":"apply","target":"SOUL.md","rule":"Use honorifics.","test_id":"discovery"}}
+        self.assertEqual(v.validate(p, CAT), [])
+        p["interview_items"]["topic.speech_register"]["target"] = "memories/USER.md"
+        p["proposed_changes"].append({"target":"memories/USER.md","change":"Use honorifics."})
+        self.assertTrue(any("consented memory" in e for e in v.validate(p, CAT)))
+        p["interview_items"]["topic.speech_register"]["test_id"] = "missing"
+        self.assertTrue(any("acceptance test" in e for e in v.validate(p, CAT)))
+
+    def test_invalid_catalog_mapping(self):
+        import copy
+        catalog = copy.deepcopy(CAT)
+        catalog["korean_interview"]["topics"][0]["domain"] = "unknown"
+        self.assertTrue(any("topic domain" in e for e in v.validate(sample(), catalog)))
+
 if __name__ == "__main__":
     unittest.main()

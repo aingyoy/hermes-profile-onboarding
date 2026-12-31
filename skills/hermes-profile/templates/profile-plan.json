@@ -243,5 +243,6 @@
   },
   "action_constraints": {},
   "execution_records": [],
-  "native_capabilities": []
+  "native_capabilities": [],
+  "interview_items": {}
 }

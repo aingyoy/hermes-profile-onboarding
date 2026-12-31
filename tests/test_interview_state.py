@@ -58,7 +58,7 @@ class InterviewTests(unittest.TestCase):
         domains = {d["id"] for d in json.loads((ROOT / "templates/profile-plan.json").read_text(encoding="utf-8"))["domains"]}
         self.assertTrue(all(t["domain"] in domains for t in topics))
 
-def test_personal_first_order_and_existing_state(self):
+    def test_personal_first_order_and_existing_state(self):
         cat = json.loads((ROOT / "templates/choice-catalog.json").read_text(encoding="utf-8"))
         core = state.interview_order(cat, "personal_core")
         full = state.interview_order(cat, "personalization")
@@ -86,3 +86,10 @@ def test_personal_first_order_and_existing_state(self):
         spec["personal_order"].append("tone")
         with self.assertRaises(ValueError):
             state.interview_order(cat, "personalization")
+
+def test_normalized_question_and_tool_error(self):
+        self.assertEqual(state.classify_result(result(question="질문"), "  질문  "), ("confirmed", "선택"))
+        bad = result()
+        bad["tool_error"] = "not delivered"
+        self.assertEqual(state.classify_result(bad, "질문"), ("paused", None))
+        self.assertEqual(state.classify_result(result(answer=" 건너뛰기 "), "질문"), ("skipped", None))

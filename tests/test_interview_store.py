@@ -1,0 +1,106 @@
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1] / "skills/hermes-profile"
+sys.path.insert(0, str(ROOT / "scripts"))
+import interview_store as store
+CAT = json.loads((ROOT / "templates/choice-catalog.json").read_text(encoding="utf-8"))
+
+class StoreTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name).resolve()
+        self.base = {"owner_ref":"synthetic-owner","profile_ref":"h"}
+        self.call("init", consent_ref="fixture",expires_at="2099-01-01T00:00:00Z")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def call(self,op,**kwargs):
+        return store.transact(self.dir,dict(self.base,op=op,**kwargs),CAT)
+
+    def begin(self,rev=0,**kwargs):
+        return self.call("begin",expected_revision=rev,route="personalization",**kwargs)
+
+    def finish(self,s,outcome="submitted",answer="선택",**kwargs):
+        r = {"outcome":outcome,"responses":[{"question":s["pending"]["card"]["question"].strip(),
+              "status":"answered","user_response":answer}]}
+        return self.call("finish",expected_revision=s["revision"],request_id=s["pending"]["request_id"],
+                         result=r,confirmed=True,source_ref="fixture",**kwargs)
+
+    def test_reopen_and_stale(self):
+        s = self.begin()
+        with self.assertRaises(ValueError):
+            self.begin(s["revision"])
+        end = self.finish(s)
+        self.assertEqual(end["items"]["tone"]["value"],"선택")
+        with self.assertRaises(ValueError):
+            self.finish(s)
+        self.assertEqual(self.call("read"),end)
+        self.assertEqual(self.begin(end["revision"])["current"],"topic.speech_register")
+
+    def test_timeout_pause_and_edit_preserves(self):
+        s = self.begin()
+        paused = self.finish(s,outcome="timed_out")
+        self.assertEqual(paused["current"],"tone")
+        self.assertFalse(paused["items"])
+        with self.assertRaises(ValueError):
+            self.begin(paused["revision"])
+        s = self.begin(paused["revision"],explicit_resume=True)
+        end = self.finish(s)
+        edit = self.begin(end["revision"],revisit="tone",explicit=True)
+        paused = self.finish(edit,outcome="cancelled")
+        self.assertEqual(paused["items"]["tone"]["value"],"선택")
+        again = self.begin(paused["revision"],explicit_resume=True)
+        self.assertEqual(again["current"],"tone")
+
+    def test_concurrent_response_and_owner(self):
+        s = self.begin()
+        def run(_):
+            try:
+                self.finish(s)
+                return True
+            except ValueError:
+                return False
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            self.assertEqual(sum(ex.map(run,range(2))),1)
+        with self.assertRaises(ValueError):
+            store.transact(self.dir,{"op":"read","owner_ref":"other","profile_ref":"h"},CAT)
+
+    def test_write_failure_and_retire(self):
+        s = self.begin()
+        with patch.object(store.os,"replace",side_effect=OSError("fixture failure")):
+            with self.assertRaises(OSError):
+                self.finish(s)
+        self.assertEqual(self.call("read"),s)
+        r = self.call("retire",expected_revision=s["revision"],request_id=s["pending"]["request_id"],retired_evidence="closed-fixture")
+        self.assertEqual(r["phase"],"paused")
+
+    def test_skip_withdraw_and_purge(self):
+        s = self.begin()
+        end = self.finish(s,answer="건너뛰기")
+        self.assertEqual(end["items"]["tone"],{"status":"skipped","value":None})
+        s = self.begin(end["revision"])
+        end = self.finish(s)
+        end = self.call("withdraw",expected_revision=end["revision"],explicit=True,id="topic.speech_register")
+        self.assertEqual(end["items"]["topic.speech_register"]["status"],"withdrawn")
+        self.assertIsNone(end["items"]["topic.speech_register"]["value"])
+        self.assertIsNone(self.call("purge",expected_revision=end["revision"],explicit=True))
+        self.assertFalse((self.dir/"state.json").exists())
+
+    def test_private_file_and_expiry(self):
+        self.assertEqual((self.dir/"state.json").stat().st_mode & 0o777,0o600)
+        with patch.object(store,"now",return_value=store.expiry("2100-01-01T00:00:00Z")):
+            self.assertTrue(self.call("read")["expired"])
+            with self.assertRaises(ValueError):
+                self.begin()
+        os.chmod(self.dir,0o755)
+        with self.assertRaises(ValueError):
+            self.call("read")

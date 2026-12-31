@@ -99,6 +99,89 @@ def check_results(plan, ids, approved_at, need):
         need(latest.get(key, (None, None))[1] == "PASS", key + ": missing passing result")
 
 
+
+def check_interview_catalog(catalog, need):
+    spec = catalog.get("korean_interview")
+    if not isinstance(spec, dict):
+        need(False, "missing Korean interview metadata")
+        return {}
+    axes = catalog.get("axes", [])
+    topics = spec.get("topics")
+    if not isinstance(topics, list):
+        need(False, "interview topics must be a list")
+        return {}
+    axis_ids = [a.get("id") for a in axes if isinstance(a, dict)]
+    by_id = {}
+    for row in topics:
+        if not isinstance(row, dict) or not nonblank(row.get("id")):
+            need(False, "invalid interview topic")
+            continue
+        key = row["id"]
+        need(key.startswith("topic.") and key not in by_id and key not in axis_ids, "duplicate or invalid topic ID: " + key)
+        by_id[key] = row
+        need(row.get("domain") in DOMAINS and row.get("optional") is True, "invalid topic domain/disposition: " + key)
+        need(nonblank(row.get("question_ko")) and nonblank(row.get("label")), "missing topic text: " + key)
+        choices = row.get("choices_ko")
+        need(isinstance(choices, list) and 1 <= len(choices) <= 4 and all(map(nonblank, choices))
+             and len(set(x.strip() for x in choices)) == len(choices) and "건너뛰기" not in choices,
+             "invalid topic choices: " + key)
+        if "scenario" in row:
+            need(row["scenario"] in catalog["scenarios"], "invalid topic scenario: " + key)
+    known = set(axis_ids) | set(by_id)
+    for key, row in by_id.items():
+        for field in ("related_axes", "reuse_if_covered_by"):
+            refs = row.get(field, [])
+            need(isinstance(refs, list) and all(isinstance(r, str) and r in known and r != key for r in refs),
+                 "invalid topic reference: " + key)
+    core, full = spec.get("core_order"), spec.get("personal_order")
+    need(isinstance(core, list) and isinstance(full, list) and all(isinstance(x, str) for x in core + full)
+         and bool(core) and len(full) == len(known) and set(full) == known
+         and len(core) == len(set(core)) and full[:len(core)] == core,
+         "invalid interview order")
+    policy = spec.get("card_policy")
+    need(isinstance(policy, dict) and policy.get("transport") == "native_card_only"
+         and policy.get("multi_select") is False and policy.get("skip_reserved") is True,
+         "invalid interview card policy")
+    return by_id
+
+
+def check_interview_items(plan, topics, test_ids, need, draft=False):
+    items = plan.get("interview_items", {})
+    if not isinstance(items, dict):
+        need(False, "interview_items must be an object")
+        return
+    changes = plan.get("proposed_changes", [])
+    targets = {r["target"] for r in changes if isinstance(r, dict) and nonblank(r.get("target"))} if isinstance(changes, list) else set()
+    memory = plan.get("capabilities", {})
+    for key, item in items.items():
+        if key not in topics or not isinstance(item, dict):
+            need(False, "unknown/invalid interview item: " + str(key))
+            continue
+        status = item.get("status")
+        if status == "skipped":
+            need(set(item) == {"status", "value"} and item.get("value") is None, "skipped item must have null value: " + key)
+            continue
+        need(status == "confirmed", "invalid interview item status: " + key)
+        need(nonblank(item.get("value")) and len(item["value"]) <= 1000 and nonblank(item.get("source_ref")),
+             "missing normalized value/evidence: " + key)
+        disp = item.get("disposition")
+        need(disp in ("retain_only", "apply"), "invalid topic disposition: " + key)
+        base = {"status", "value", "source_ref", "disposition"}
+        if disp == "apply":
+            need(set(item) == base | {"target", "rule", "test_id"}, "invalid applied topic fields: " + key)
+            target, rule, test = item.get("target"), item.get("rule"), item.get("test_id")
+            need(nonblank(target) and nonblank(rule) and nonblank(test), "missing topic application mapping: " + key)
+            if not draft:
+                need(plan.get("mode") != "audit", "audit cannot apply interview items")
+                need(nonblank(target) and target in targets and nonblank(test) and test in test_ids,
+                     "applied topic needs approved change and acceptance test: " + key)
+                if nonblank(target) and Path(target).name == "USER.md":
+                    need(isinstance(memory, dict) and memory.get("memory") == "consented",
+                         "USER.md topic requires consented memory: " + key)
+        else:
+            need(set(item) == base, "retained item cannot have application fields: " + key)
+
+
 def validate(plan, catalog, require_approval=False, draft=False, verify_results=False):
     errors = []
     def need(ok, message):
@@ -113,7 +196,9 @@ def validate(plan, catalog, require_approval=False, draft=False, verify_results=
     require_approval = require_approval or verify_results
     need(plan.get("schema_version") == TEMPLATE["schema_version"], "plan schema mismatch, see migration policy")
     need(plan.get("catalog_version") == catalog["catalog_version"], "catalog version mismatch")
+    topics = check_interview_catalog(catalog, need)
     if draft:
+        check_interview_items(plan, topics, set(), need, draft=True)
         need(not require_approval, "draft cannot authorize application")
         need(plan.get("mode") in (None, "create", "audit", "repair", "extend", "collaboration"), "invalid draft mode")
         for key in ("preferences", "permissions", "capabilities", "scenario_overrides", "professional_modules", "limits", "orchestration", "action_constraints"):
@@ -125,6 +210,7 @@ def validate(plan, catalog, require_approval=False, draft=False, verify_results=
     blockers = plan.get("blockers")
     need(isinstance(blockers, list) and not blockers, "unresolved blockers: disable/defer affected scope or resolve before application")
     test_ids = check_changes(plan, need)
+    check_interview_items(plan, topics, test_ids, need)
     for key in ("tests", "checkpoints", "execution_records", "native_capabilities", "role_questions", "rollback"):
         need(isinstance(plan.get(key), list), key + ": expected list")
     need(type(plan.get("revision")) is int and plan["revision"] > 0, "invalid revision")

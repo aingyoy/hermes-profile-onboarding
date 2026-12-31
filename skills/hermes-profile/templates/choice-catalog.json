@@ -465,7 +465,7 @@
     "policy": "Copy into a fresh private profile-plan.json. Preserve confirmed choices by stable ID, review changed dependencies and evidence, increment revision, clear approval and execution records, revalidate and obtain approval before changes."
   },
   "korean_interview": {
-    "version": 2,
+    "version": 3,
     "skip_label": "건너뛰기",
     "topics": [
       {
@@ -514,7 +514,11 @@
           "작은 실험과 검증",
           "전체 구조와 장기 관점"
         ],
-        "optional": true
+        "optional": true,
+        "reuse_if_covered_by": [
+          "decision",
+          "topic.tradeoffs"
+        ]
       },
       {
         "id": "topic.tradeoffs",
@@ -526,7 +530,12 @@
           "안정성과 위험 최소화",
           "시간과 비용 절약"
         ],
-        "optional": true
+        "optional": true,
+        "reuse_if_covered_by": [
+          "decision",
+          "quality",
+          "topic.values"
+        ]
       },
       {
         "id": "topic.risk_preference",
@@ -538,7 +547,11 @@
           "소규모 시험 후 확대",
           "효과가 크면 승인 범위에서 실험"
         ],
-        "optional": true
+        "optional": true,
+        "reuse_if_covered_by": [
+          "quality",
+          "topic.tradeoffs"
+        ]
       },
       {
         "id": "topic.root_cause",
@@ -637,6 +650,10 @@
         "other_examples_ko": [
           "일상은 자연스러운 문단, 업무는 표와 목록",
           "필요할 때만 표"
+        ],
+        "reuse_if_covered_by": [
+          "detail",
+          "topic.answer_order"
         ]
       },
       {
@@ -742,6 +759,10 @@
         "related_axes": [
           "detail",
           "uncertainty"
+        ],
+        "reuse_if_covered_by": [
+          "detail",
+          "uncertainty"
         ]
       },
       {
@@ -776,6 +797,9 @@
         "other_examples_ko": [
           "취향 추론은 제안까지만",
           "확정한 선호의 변경은 먼저 확인"
+        ],
+        "reuse_if_covered_by": [
+          "learning"
         ]
       },
       {
@@ -884,6 +908,11 @@
       "topic.routine",
       "topic.knowledge",
       "topic.motivation"
-    ]
+    ],
+    "card_policy": {
+      "transport": "native_card_only",
+      "multi_select": false,
+      "skip_reserved": true
+    }
   }
 }

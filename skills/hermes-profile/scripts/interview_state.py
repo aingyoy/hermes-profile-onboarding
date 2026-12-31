@@ -8,17 +8,19 @@ def next_question(ids, items, current=None):
 
 
 def classify_result(result, question, skip_label="건너뛰기"):
-    """Return (confirmed/skipped/paused, answer). Fail closed on incomplete waits."""
-    if not isinstance(result, dict) or result.get("outcome") != "submitted":
+    """Single-select only; return (confirmed/skipped/paused, answer). Lists pause."""
+    if not isinstance(result, dict) or result.get("outcome") != "submitted" or result.get("tool_error"):
         return "paused", None
     responses = result.get("responses")
     if not isinstance(responses, list) or len(responses) != 1:
         return "paused", None
     row = responses[0]
-    if not isinstance(row, dict) or row.get("question") != question:
+    if (not isinstance(row, dict) or not isinstance(question, str)
+            or not isinstance(row.get("question"), str)
+            or row["question"].strip() != question.strip()):
         return "paused", None
     status, answer = row.get("status"), row.get("user_response")
-    if status == "skipped" and answer is None:
+    if status == "skipped" and answer in (None, ""):
         return "skipped", None
     if status != "answered" or not isinstance(answer, str) or not answer.strip():
         return "paused", None
