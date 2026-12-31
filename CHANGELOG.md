@@ -1,5 +1,9 @@
 # Changes
 
+## 1.1.1
+- Keep interview questions and replies in the originating Hermes session. Add an optional aggregate-only status view for verification.
+- Reject inconsistent pending cards before reporting progress or committing an answer. Preserve the issued card across upgrades.
+
 ## 1.1.0
 - Document how to resume a mobile interview from an archived conversation or verified same-owner records after a skill update.
 - Separate mobile interaction, native Hermes delegation and explicitly requested Paseo workers. Preserve the existing interview format, catalog IDs and plan schema.

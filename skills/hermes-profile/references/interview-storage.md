@@ -6,6 +6,10 @@ The helper locks a persistent .lock file, checks revision and owner/profile, and
 
 ## Read-only progress
 
+For verification outside the interview, use `op=status` with `summary_only=true` and the same verified owner and profile. This returns only route, total, phase and aggregate counts. An expired store returns only the expiry flag. A stored active phase alone does not prove device delivery. If progress is session-only, verify only the allowed runtime evidence. Do not initialize a store or copy answers to perform a check.
+
+If the pending item and current item, owner, profile, revision or active phase disagree, stop. Reconcile the original request privately before proceeding. Do not rewrite the cursor, resubmit the reply or send a replacement question during verification.
+
 For a status check use the existing authenticated, owner-private store only. The local helper accepts `{"op":"status","owner_ref":"owner-opaque","profile_ref":"example","route":"personal_core"}` on stdin. The route defaults to `personalization`. Use the same verified invocation below. Do not initialize, seed, renew or open cards during review. Missing, inaccessible or invalid state means progress is unknown. An expired status returns only `{"expired":true}`.
 
 The response under `state` contains counts and stable IDs by decision, route total, phase, current item, any suspended item and whether detail is needed. No values, evidence, pending tokens or card text are returned. Pending and paused edits are overlays on earlier decisions. The current item can be outside the selected reporting route. These totals describe the draft only. A full interview is not required to use the profile.

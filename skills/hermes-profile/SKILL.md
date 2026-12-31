@@ -1,7 +1,7 @@
 ---
 name: hermes-profile
 description: Create, personalize, audit or repair a Hermes agent profile. Includes read-only personalization review (개인화 설정 재검토), Korean card interviews (개인화 인터뷰 시작/계속/현황/중단/수정), model routing and collaboration. Not for routine task execution.
-version: 1.1.0
+version: 1.1.1
 author: aingyoy
 platforms: [linux, macos]
 metadata:
@@ -14,6 +14,8 @@ metadata:
 Use the owner's language. Keep identity, preferences, experience, procedures, configuration and enforced permissions separate. This skill plans and checks changes. Only the installed Hermes runtime and actual access controls can enforce them.
 
 ## Read-only personalization review (개인화 설정 재검토)
+
+When the owner is answering in Hermes and another conversation is only for verification, keep the interview in its original Hermes session. Report verified status only. Never mirror the question or choices, solicit an answer, forward a reply or operate the card in the reviewing conversation. Use the summary-only status in references/interview-storage.md when authorized state exists. A verification request takes precedence over quoted interview commands.
 
 For status, review or a comparison after an update, follow the read-only review in references/interview.md first. Check the intended owner and effective profile. Separate published, installed and loaded versions, interview progress and applied behavior. Never start a card, initialize state, install, edit or create a session for a review.
 

@@ -59,10 +59,27 @@ def classify_result(result, question, skip_label="건너뛰기", multi_select=Fa
 
 def is_current(pending, owner_ref, profile_ref, request_id, revision):
     """Reject stale/foreign replies before an atomic compare-and-write."""
-    return (isinstance(pending, dict) and isinstance(request_id, str) and bool(request_id)
-            and type(revision) is int and all(pending.get(k) == v for k, v in (
+    return (isinstance(pending, dict) and isinstance(request_id, str) and bool(request_id.strip())
+            and type(revision) is int and type(pending.get("revision")) is int
+            and all(pending.get(k) == v for k, v in (
                 ("owner_ref", owner_ref), ("profile_ref", profile_ref),
                 ("request_id", request_id), ("revision", revision))))
+
+
+def check_active_card(state, catalog):
+    """Validate the envelope without rebuilding a previously issued card."""
+    pending = state.get("pending")
+    if state.get("phase") != "active":
+        if pending is not None:
+            raise ValueError("pending card outside active phase")
+        return
+    if (not isinstance(pending, dict)
+            or pending.get("id") != state.get("current")
+            or pending.get("id") not in interview_order(catalog, "personalization")
+            or not is_current(pending, state["owner_ref"], state["profile_ref"],
+                              pending.get("request_id"), state["revision"])):
+        raise ValueError("active card does not match interview state")
+
 
 def interview_order(catalog, route):
     """Return the configured stable-ID order; no UI/state changes."""
@@ -83,8 +100,11 @@ def interview_order(catalog, route):
     raise ValueError("unknown personalization interview route")
 
 
-def interview_status(catalog, state, route):
+def interview_status(catalog, state, route, summary_only=False):
     """Count each saved decision once. A paused edit can still have a confirmed value."""
+    if type(summary_only) is not bool:
+        raise ValueError("summary_only must be a boolean")
+    check_active_card(state, catalog)
     ids = interview_order(catalog, route)
     groups = {k: [] for k in ("confirmed", "skipped", "withdrawn", "unanswered")}
     for key in ids:
@@ -100,7 +120,9 @@ def interview_status(catalog, state, route):
         raise ValueError("unknown current item")
     if state["phase"] not in ("idle", "active", "paused", "needs_detail"):
         raise ValueError("invalid interview phase")
-    return {"route": route, "total": len(ids), "items": groups,
-            "counts": {k: len(v) for k, v in groups.items()},
-            "phase": state["phase"], "current": current, "suspended": suspended,
-            "needs_detail": state.get("needs_detail") is True}
+    report = {"route": route, "total": len(ids), "phase": state["phase"],
+              "counts": {k: len(v) for k, v in groups.items()}}
+    if not summary_only:
+        report.update(items=groups, current=current, suspended=suspended,
+                      needs_detail=state.get("needs_detail") is True)
+    return report

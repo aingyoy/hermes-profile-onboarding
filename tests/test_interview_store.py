@@ -205,6 +205,53 @@ class StoreTests(unittest.TestCase):
         self.assertEqual((self.dir / "state.json").stat().st_mtime_ns, before.st_mtime_ns)
         self.assertEqual(self.call("read"), s)
 
+    def test_summary_only_never_returns_per_item_data_or_changes_state(self):
+        s = self.finish(self.begin(), answer="private-answer")
+        s = self.finish(self.begin(s["revision"]), outcome="timed_out")
+        s = self.begin(s["revision"], revisit="tone", explicit=True)
+        before = (self.dir / "state.json").read_bytes()
+        report = self.call("status", summary_only=True)
+        self.assertEqual(report, {
+            "route":"personalization", "phase":"active", "total":37,
+            "counts":{"confirmed":1, "skipped":0, "withdrawn":0, "unanswered":36}})
+        self.assertEqual(self.call("status", route="personal_core", summary_only=True)["total"], 16)
+        self.assertEqual(self.call("status")["current"], "tone")
+        with self.assertRaises(ValueError):
+            self.call("status", summary_only="true")
+        with self.assertRaises(ValueError):
+            self.call("read", summary_only=True)
+        with self.assertRaises(ValueError):
+            self.call("status", summary_only=True, owner_ref="foreign")
+        with patch.object(store, "now", return_value=store.expiry("2100-01-01T00:00:00Z")):
+            self.assertEqual(self.call("status", summary_only=True), {"expired":True})
+        self.assertEqual((self.dir / "state.json").read_bytes(), before)
+        self.assertEqual(self.call("read"), s)
+
+    def test_inconsistent_active_card_is_neither_reported_nor_committed(self):
+        s = self.begin()
+        for field, value in (("id", "topic.relationship"), ("profile_ref", "another"),
+                             ("owner_ref", "another"), ("revision", True), ("request_id", " ")):
+            with self.subTest(field=field):
+                bad = dict(s, pending={**s["pending"], field:value})
+                store.write_atomic(self.dir, bad)
+                with self.assertRaises(ValueError):
+                    self.call("status", summary_only=True)
+                with self.assertRaises(ValueError):
+                    self.finish(s)
+                self.assertEqual(self.call("read"), bad)
+        store.write_atomic(self.dir, s)
+        self.assertEqual(self.finish(s)["items"]["tone"]["status"], "confirmed")
+
+    def test_phase_and_pending_must_agree_before_advancing(self):
+        s = self.begin()
+        for bad in (dict(s, pending=None), dict(s, phase="idle")):
+            store.write_atomic(self.dir, bad)
+            with self.assertRaises(ValueError):
+                self.call("status")
+            with self.assertRaises(ValueError):
+                self.begin(s["revision"])
+            self.assertEqual(self.call("read"), bad)
+
     def test_status_does_not_initialize_a_directory(self):
         empty = self.dir / "empty"
         empty.mkdir(mode=0o700)

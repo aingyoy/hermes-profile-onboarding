@@ -9,7 +9,7 @@ import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from interview_state import (classify_result, interview_order, interview_status,
+from interview_state import (check_active_card, classify_result, interview_order, interview_status,
                              is_current, next_question, valid_preference)
 
 CATALOG = Path(__file__).resolve().parents[1] / "templates/choice-catalog.json"
@@ -129,6 +129,7 @@ def update(s, req, catalog):
     op = req.get("op")
     if op == "read":
         return False, s
+    check_active_card(s, catalog)
     if req.get("expected_revision") != s["revision"] or type(req.get("expected_revision")) is not int:
         raise ValueError("state revision mismatch")
     if op == "purge":
@@ -259,6 +260,8 @@ def transact(directory, req, catalog):
     if not all(text(req.get(k)) for k in ("owner_ref","profile_ref")):
         raise ValueError("owner and profile required")
     reviewing = req.get("op") == "status"
+    if "summary_only" in req and not reviewing:
+        raise ValueError("summary_only requires status")
     flags = os.O_RDONLY if reviewing else os.O_RDWR | os.O_CREAT
     fd = os.open(directory / ".lock", flags | os.O_NOFOLLOW, 0o600)
     try:
@@ -283,7 +286,8 @@ def transact(directory, req, catalog):
         if reviewing:
             if expiry(s["expires_at"]) <= now():
                 return {"expired": True}
-            return interview_status(catalog, s, req.get("route", "personalization"))
+            return interview_status(catalog, s, req.get("route", "personalization"),
+                                    summary_only=req.get("summary_only", False))
         changed, s = update(s,req,catalog)
         if changed:
             if s is None:
