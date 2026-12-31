@@ -505,6 +505,19 @@ class InterviewPlanTests(unittest.TestCase):
         p["interview_items"]["topic.speech_register"]["test_id"] = "missing"
         self.assertTrue(any("acceptance test" in e for e in v.validate(p, CAT)))
 
+    def test_multi_topic_plan_value(self):
+        p = sample()
+        p["interview_items"] = {"topic.values":{"status":"confirmed","value":["정확성과 정직","성장과 창의성"],
+            "source_ref":"fixture","disposition":"retain_only"}}
+        self.assertEqual(v.validate(p, CAT), [])
+        approve(p)
+        self.assertEqual(v.validate(p, CAT, True), [])
+        p["interview_items"]["topic.values"]["value"].append("건너뛰기")
+        self.assertTrue(v.validate(p, CAT))
+        p["interview_items"] = {"topic.speech_register":{"status":"confirmed","value":["존댓말","반말"],
+            "source_ref":"fixture","disposition":"retain_only"}}
+        self.assertTrue(v.validate(p, CAT))
+
     def test_reserved_skip_after_trim(self):
         import copy
         catalog = copy.deepcopy(CAT)

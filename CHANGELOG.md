@@ -1,4 +1,9 @@
 # Changes
+
+## 0.10.0
+- Nine multi-select topics, full native choices, explicit skip handling, exact response echo and list preservation through storage and plan validation. Expand missing options without changing stable IDs.
+- Unlimited clarify wait preferred via the installed runtime's supported config key (0); legacy precedence, approval and cancellation preserved. Actual installed UI and timeout must be tested.
+- Fix undiscovered test method and add generated-card and multi-select regression fixtures.
 ## 0.9.1
 - Require each applied interview rule to match its entire proposed change. Put each rule in a separate change entry and review affected plans again.
 - Reject the reserved Korean skip label even when surrounded by whitespace.

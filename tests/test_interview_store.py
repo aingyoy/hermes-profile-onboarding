@@ -31,6 +31,7 @@ class StoreTests(unittest.TestCase):
 
     def finish(self,s,outcome="submitted",answer="선택",**kwargs):
         r = {"outcome":outcome,"responses":[{"question":s["pending"]["card"]["question"].strip(),
+              "choices_offered":s["pending"]["card"]["choices"],
               "status":"answered","user_response":answer}]}
         return self.call("finish",expected_revision=s["revision"],request_id=s["pending"]["request_id"],
                          result=r,confirmed=True,source_ref="fixture",**kwargs)
@@ -124,3 +125,27 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.call("begin",expected_revision=paused["revision"],route="personal_core",explicit_resume=True)
         self.assertEqual(self.begin(paused["revision"],explicit_resume=True)["current"],"topic.humor")
+
+
+    def test_all_card_choices_and_mode(self):
+        axes = {a["id"]:a for a in CAT["axes"]}
+        topics = {t["id"]:t for t in CAT["korean_interview"]["topics"]}
+        for key in store.interview_order(CAT,"personalization"):
+            card = store.question_spec(CAT,key)
+            expected = topics[key]["choices_ko"] if key in topics else [o["label"] for o in axes[key]["options"]]
+            self.assertEqual([x for x in card["choices"] if x != "건너뛰기"],expected)
+            self.assertTrue(2 <= len(card["choices"]) <= 4)
+            self.assertEqual(card["multi_select"],key in topics and topics[key]["multi_select"])
+            self.assertIn("복수 선택 가능" if card["multi_select"] else "한 가지 선택",card["question"])
+
+    def test_multi_round_trip_and_mixed_skip(self):
+        s = self.call("seed",expected_revision=0,id="topic.values",status="confirmed",value="정확성과 정직",source_ref="fixture")
+        s = self.begin(s["revision"],revisit="topic.values",explicit=True)
+        values = ["정확성과 정직","성장과 창의성"]
+        end = self.finish(s,answer=values)
+        self.assertEqual(end["items"]["topic.values"]["value"],values)
+        self.assertEqual(self.call("read"),end)
+        edit = self.begin(end["revision"],revisit="topic.values",explicit=True)
+        paused = self.finish(edit,answer=[values[0],"건너뛰기"])
+        self.assertEqual(paused["phase"],"paused")
+        self.assertEqual(paused["items"]["topic.values"]["value"],values)

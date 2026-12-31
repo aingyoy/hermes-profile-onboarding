@@ -87,9 +87,24 @@ class InterviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             state.interview_order(cat, "personalization")
 
-def test_normalized_question_and_tool_error(self):
+    def test_normalized_question_and_tool_error(self):
         self.assertEqual(state.classify_result(result(question="질문"), "  질문  "), ("confirmed", "선택"))
         bad = result()
         bad["tool_error"] = "not delivered"
         self.assertEqual(state.classify_result(bad, "질문"), ("paused", None))
         self.assertEqual(state.classify_result(result(answer=" 건너뛰기 "), "질문"), ("skipped", None))
+
+
+    def test_multi_native_result(self):
+        opts = ["정확성", "성장"]
+        def reply(answer):
+            r = result(answer=answer)
+            r["responses"][0]["choices_offered"] = opts
+            return r
+        for answer in (opts, [opts[0]], ["직접 입력"]):
+            self.assertEqual(state.classify_result(reply(answer), "질문", multi_select=True, choices=opts), ("confirmed", answer))
+        self.assertEqual(state.classify_result(reply(["건너뛰기"]), "질문", multi_select=True, choices=opts), ("skipped", None))
+        for answer in ([opts[0],"건너뛰기"], [opts[0],opts[0]], [], "잘못된 반환", [1], [" "]):
+            self.assertEqual(state.classify_result(reply(answer), "질문", multi_select=True, choices=opts), ("paused", None))
+        self.assertEqual(state.classify_result(reply(opts), "질문", choices=opts), ("paused", None))
+        self.assertEqual(state.classify_result(reply(opts), "질문", multi_select=True, choices=opts[:1]), ("paused", None))

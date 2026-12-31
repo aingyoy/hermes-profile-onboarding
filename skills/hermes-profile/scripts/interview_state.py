@@ -7,8 +7,19 @@ def next_question(ids, items, current=None):
     return next((i for i in ids if items.get(i, {}).get("status", "unanswered") == "unanswered"), None)
 
 
-def classify_result(result, question, skip_label="건너뛰기"):
-    """Single-select only; return (confirmed/skipped/paused, answer). Lists pause."""
+def valid_preference(value, multi_select=False, skip_label="건너뛰기"):
+    if isinstance(value, str):
+        return bool(value.strip()) and value.strip() != skip_label and len(value.strip()) <= 1000
+    if not multi_select or not isinstance(value, list) or not 1 <= len(value) <= 16:
+        return False
+    if not all(isinstance(x, str) and x.strip() and x.strip() != skip_label for x in value):
+        return False
+    clean = [x.strip() for x in value]
+    return len(set(clean)) == len(clean) and sum(map(len, clean)) <= 1000
+
+
+def classify_result(result, question, skip_label="건너뛰기", multi_select=False, choices=None):
+    """Preserve selected values; reject malformed and mismatched native replies."""
     if not isinstance(result, dict) or result.get("outcome") != "submitted" or result.get("tool_error"):
         return "paused", None
     responses = result.get("responses")
@@ -20,12 +31,24 @@ def classify_result(result, question, skip_label="건너뛰기"):
             or row["question"].strip() != question.strip()):
         return "paused", None
     status, answer = row.get("status"), row.get("user_response")
+    if choices is not None and row.get("choices_offered") != choices:
+        return "paused", None
     if status == "skipped" and answer in (None, ""):
         return "skipped", None
-    if status != "answered" or not isinstance(answer, str) or not answer.strip():
+    if status != "answered":
         return "paused", None
-    if answer.strip() == skip_label:
+    if isinstance(answer, str) and answer.strip() == skip_label:
         return "skipped", None
+    if multi_select:
+        if not isinstance(answer, list):
+            return "paused", None
+        if len(answer) == 1 and isinstance(answer[0], str) and answer[0].strip() == skip_label:
+            return "skipped", None
+        if valid_preference(answer, True, skip_label):
+            return "confirmed", [x.strip() for x in answer]
+        return "paused", None
+    if not isinstance(answer, str) or not valid_preference(answer, False, skip_label):
+        return "paused", None
     return "confirmed", answer.strip()
 
 

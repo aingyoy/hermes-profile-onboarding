@@ -100,6 +100,17 @@ def check_results(plan, ids, approved_at, need):
 
 
 
+def valid_interview_value(value, multi_select):
+    if nonblank(value):
+        return value.strip() != "건너뛰기" and len(value.strip()) <= 1000
+    if not multi_select or not isinstance(value, list) or not 1 <= len(value) <= 16:
+        return False
+    if not all(nonblank(x) and x.strip() != "건너뛰기" for x in value):
+        return False
+    clean = [x.strip() for x in value]
+    return len(set(clean)) == len(clean) and sum(map(len, clean)) <= 1000
+
+
 def check_interview_catalog(catalog, need):
     spec = catalog.get("korean_interview")
     if not isinstance(spec, dict):
@@ -122,9 +133,10 @@ def check_interview_catalog(catalog, need):
         need(row.get("domain") in DOMAINS and row.get("optional") is True, "invalid topic domain/disposition: " + key)
         need(nonblank(row.get("question_ko")) and nonblank(row.get("label")), "missing topic text: " + key)
         choices = row.get("choices_ko")
-        need(isinstance(choices, list) and 1 <= len(choices) <= 4 and all(map(nonblank, choices))
+        need(isinstance(choices, list) and 2 <= len(choices) <= 4 and all(map(nonblank, choices))
              and len(set(x.strip() for x in choices)) == len(choices) and all(x.strip() != "건너뛰기" for x in choices),
              "invalid topic choices: " + key)
+        need(type(row.get("multi_select")) is bool, "missing selection mode: " + key)
         if "scenario" in row:
             need(row["scenario"] in catalog["scenarios"], "invalid topic scenario: " + key)
     known = set(axis_ids) | set(by_id)
@@ -140,7 +152,8 @@ def check_interview_catalog(catalog, need):
          "invalid interview order")
     policy = spec.get("card_policy")
     need(isinstance(policy, dict) and policy.get("transport") == "native_card_only"
-         and policy.get("multi_select") is False and policy.get("skip_reserved") is True,
+         and policy.get("selection") == "per_topic" and policy.get("max_choices") == 4
+         and policy.get("skip_reserved") is True and policy.get("preferred_timeout_seconds") == 0,
          "invalid interview card policy")
     return by_id
 
@@ -162,7 +175,7 @@ def check_interview_items(plan, topics, test_ids, need, draft=False):
             need(set(item) == {"status", "value"} and item.get("value") is None, "skipped item must have null value: " + key)
             continue
         need(status == "confirmed", "invalid interview item status: " + key)
-        need(nonblank(item.get("value")) and len(item["value"]) <= 1000 and nonblank(item.get("source_ref")),
+        need(valid_interview_value(item.get("value"), topics[key].get("multi_select") is True) and nonblank(item.get("source_ref")),
              "missing normalized value/evidence: " + key)
         disp = item.get("disposition")
         need(disp in ("retain_only", "apply"), "invalid topic disposition: " + key)

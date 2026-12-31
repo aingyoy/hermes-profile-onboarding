@@ -9,7 +9,7 @@ import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from interview_state import classify_result, interview_order, is_current, next_question
+from interview_state import classify_result, interview_order, is_current, next_question, valid_preference
 
 CATALOG = Path(__file__).resolve().parents[1] / "templates/choice-catalog.json"
 def text(value):
@@ -63,19 +63,24 @@ def write_atomic(directory, state):
 def question_spec(catalog, key):
     if key.startswith("topic."):
         item = next(t for t in catalog["korean_interview"]["topics"] if t["id"] == key)
-        choices = item["choices_ko"]
+        choices = list(item["choices_ko"])
+        multi = item.get("multi_select") is True
     else:
         item = next(a for a in catalog["axes"] if a["id"] == key)
         choices = [o["label"] for o in item["options"]]
-    # Explicit skip works even on surfaces without a separate skip affordance.
+        multi = False
+    if not 2 <= len(choices) <= 4 or len(set(choices)) != len(choices):
+        raise ValueError("invalid card choices")
     q = item["question_ko"].strip()
-    if len(choices) > 3:
-        q += " 직접 입력으로 선택 가능: " + " / ".join(choices[3:])
-    examples = item.get("other_examples_ko", [])
-    if examples:
-        q += " 직접 입력 예: " + " / ".join(examples)
-    q += " (첫 선택지의 자동 추천 표시는 개인 추천이 아닙니다. 복수 선호는 직접 입력. 건너뛰기는 예약어.)"
-    return {"question":q, "choices":choices[:3] + ["건너뛰기"], "multi_select":False}
+    if len(choices) < 4:
+        choices.append("건너뛰기")
+        skip = "건너뛰기는 단독 선택"
+    else:
+        skip = "건너뛰려면 직접 입력에 '건너뛰기'"
+    mode = "복수 선택 가능" if multi else "한 가지 선택"
+    q += " (" + mode + " · 직접 입력 가능 · " + skip + ")"
+    return {"question":q, "choices":choices, "multi_select":multi}
+
 
 def update(s, req, catalog):
     op = req.get("op")
@@ -113,8 +118,9 @@ def update(s, req, catalog):
         if key not in interview_order(catalog, "personalization") or key in s["items"]:
             raise ValueError("unknown or already recorded item")
         status, value = req.get("status"), req.get("value")
-        if status == "confirmed" and text(value) and len(value) <= 1000:
-            s["items"][key] = {"status":status,"value":value.strip(),"source_ref":req["source_ref"]}
+        if status == "confirmed" and valid_preference(value, question_spec(catalog,key)["multi_select"]):
+            clean = [x.strip() for x in value] if isinstance(value, list) else value.strip()
+            s["items"][key] = {"status":status,"value":clean,"source_ref":req["source_ref"]}
         elif status in ("skipped","withdrawn") and value is None:
             s["items"][key] = {"status":status,"value":None}
         else:
@@ -164,10 +170,11 @@ def update(s, req, catalog):
                 payload = json.loads(payload, object_pairs_hook=unique)
             except ValueError:
                 payload = None
-        status, value = classify_result(payload, pending["card"]["question"])
+        card = pending["card"]
+        status, value = classify_result(payload, card["question"], multi_select=card.get("multi_select", False), choices=card["choices"])
         if status == "confirmed":
             # Store only bounded, reviewed preference text, not an entire transcript.
-            if req.get("confirmed") is not True or not text(req.get("source_ref")) or len(value) > 1000:
+            if req.get("confirmed") is not True or not text(req.get("source_ref")) or not valid_preference(value, card.get("multi_select", False)):
                 status, value = "paused", None
             else:
                 s["items"][key] = {"status":"confirmed","value":value,"source_ref":req["source_ref"]}

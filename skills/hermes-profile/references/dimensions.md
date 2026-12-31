@@ -40,3 +40,6 @@ For routine/professional/urgent, collect only the differences from the confirmed
 
 ## Catalog-to-plan mapping
 Keep all twelve original axis IDs and options. A topic is distinct from its related axis only when it supplies a missing facet; map already-confirmed facts to the topic using explicit evidence, not inference. The structured plan records only topic IDs in interview_items and uses preferences/scenario_overrides for axes. A/B/C and display labels are separate: match a native selected label to its stable option ID, preserve custom rule/example and delegation strategy if applicable. A skipped delegation in the collection does not authorize an enabled live delegation configuration. No confirmed topic may override authority, memory consent, mandatory evidence or a conflicting confirmed rule; resolve semantic conflicts before approval. Catalog validation checks stable IDs, domain/scenario mapping, order and choice shape; it is not semantic NLP.
+
+## Selection semantics
+A/B/C axes remain single-select. Independent facets with multi_select=true may retain a list; it is not an ordered ranking. Use actual native choices, not prose pretending to be buttons. Reuse verified answers and do not infer authority.
