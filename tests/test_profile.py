@@ -489,8 +489,12 @@ class InterviewPlanTests(unittest.TestCase):
         p["interview_items"] = {"tone":{"status":"skipped","value":None}}
         self.assertTrue(v.validate(p, CAT))
         p["interview_items"] = {"topic.speech_register":{"status":"confirmed","value":"존댓말","source_ref":"fixture",
-            "disposition":"apply","target":"SOUL.md","rule":"Use honorifics.","test_id":"discovery"}}
+            "disposition":"apply","target":"AGENTS.md","rule":"Use honorifics.","test_id":"discovery"}}
+        p["proposed_changes"].append({"target":"AGENTS.md","change":"Use honorifics."})
         self.assertEqual(v.validate(p, CAT), [])
+        p["interview_items"]["topic.speech_register"]["rule"] = "Unplanned behavior."
+        self.assertTrue(any("exact topic rule" in e for e in v.validate(p, CAT)))
+        p["interview_items"]["topic.speech_register"]["rule"] = "Use honorifics."
         p["interview_items"]["topic.speech_register"]["target"] = "memories/USER.md"
         p["proposed_changes"].append({"target":"memories/USER.md","change":"Use honorifics."})
         self.assertTrue(any("consented memory" in e for e in v.validate(p, CAT)))

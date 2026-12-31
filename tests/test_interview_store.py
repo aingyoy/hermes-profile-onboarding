@@ -104,3 +104,23 @@ class StoreTests(unittest.TestCase):
         os.chmod(self.dir,0o755)
         with self.assertRaises(ValueError):
             self.call("read")
+
+    def test_expired_pending_can_be_retired_without_revealing_answers(self):
+        s = self.begin()
+        with patch.object(store,"now",return_value=store.expiry("2100-01-01T00:00:00Z")):
+            expired = self.call("read")
+            self.assertEqual(expired["pending"],{"request_id":s["pending"]["request_id"]})
+            with self.assertRaises(ValueError):
+                self.finish(s)
+            done = self.call("retire",expected_revision=expired["revision"],
+                             request_id=expired["pending"]["request_id"],retired_evidence="closed-fixture")
+            self.assertIsNone(done["pending"])
+            self.assertNotIn("items",done)
+
+    def test_pause_route_mismatch(self):
+        s = self.call("seed",expected_revision=0,id="topic.humor",status="confirmed",value="가끔",source_ref="fixture")
+        edit = self.begin(s["revision"],revisit="topic.humor",explicit=True)
+        paused = self.finish(edit,outcome="cancelled")
+        with self.assertRaises(ValueError):
+            self.call("begin",expected_revision=paused["revision"],route="personal_core",explicit_resume=True)
+        self.assertEqual(self.begin(paused["revision"],explicit_resume=True)["current"],"topic.humor")

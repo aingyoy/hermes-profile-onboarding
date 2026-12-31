@@ -3,7 +3,7 @@
 - Address v0.7 audit against v0.8: explicit native-card-only single-select policy, trimmed question matching, reserved skip, neutral choice notice and reuse mapping.
 - Add opt-in local POSIX transactional draft state helper (native verified storage preferred), CAS/revision, owner/profile binding, atomic file updates, pause/recovery, retention and withdrawal. No daemon or database; unsupported environments use session-only collection.
 - Optional digest-bound interview_items in schema 5, catalog/domain/order validation and application target/test binding, preserve old approved plans without the field. Actual application still uses existing approved native paths.
-- Fix v0.8 regression-test indentation and add synthetic storage/plan tests. Actual Hermes card delivery, identity isolation and effective profile behavior remain separately tested requirements.
+- Fix v0.8 regression-test indentation and add synthetic storage/plan tests. Actual Hermes card delivery, identity isolation and effective profile behavior remain separately tested requirements. Expired pending requests retain only an opaque recovery token in reads; paused route changes cannot silently discard the pending item. Applied topic rules must match a proposed owner-private context change.
 
 ## 0.8.0
 - Personal-first onboarding for owner-facing personal assistants and coordinators; preserve work-first specialist, reviewer, operator and nonpersonal coordinator routes. Explicit personalization remains independent and never starts in routine chat.

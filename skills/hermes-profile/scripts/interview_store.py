@@ -127,6 +127,8 @@ def update(s, req, catalog):
         if s.get("phase") == "paused" and req.get("explicit_resume") is not True:
             raise ValueError("explicit resume required")
         ids = interview_order(catalog, req.get("route"))
+        if s.get("phase") == "paused" and s.get("current") not in ids and req.get("revisit") is None:
+            raise ValueError("resume the route containing the paused question")
         key = req.get("revisit")
         if key is None and s.get("phase") == "paused" and s.get("current") in ids and s["items"].get(s.get("current"), {}).get("status") in ("confirmed","skipped","withdrawn"):
             key = s["current"]
@@ -221,7 +223,10 @@ def transact(directory, req, catalog):
                 write_atomic(directory,s)
         if s is not None and expiry(s["expires_at"]) <= now():
             # Expired answers are not returned, even for read.
-            return {"revision":s["revision"],"expired":True,"pending":bool(s.get("pending")),
+            pending = s.get("pending")
+            # Expose only the opaque token needed to retire a verified closed card.
+            return {"revision":s["revision"],"expired":True,
+                    "pending": {"request_id":pending["request_id"]} if pending else None,
                     "item_ids":list(s["items"])}
         return s
     finally:

@@ -175,6 +175,13 @@ def check_interview_items(plan, topics, test_ids, need, draft=False):
                 need(plan.get("mode") != "audit", "audit cannot apply interview items")
                 need(nonblank(target) and target in targets and nonblank(test) and test in test_ids,
                      "applied topic needs approved change and acceptance test: " + key)
+                if nonblank(target):
+                    allowed = {"USER.md", ".hermes.md", "HERMES.md", "AGENTS.md", "AGENTS.override.md", "CLAUDE.md", ".cursorrules"}
+                    need(Path(target).name in allowed, "topic target must be a verified owner-private preference/context file: " + key)
+                if nonblank(target) and nonblank(rule):
+                    need(any(isinstance(row, dict) and row.get("target") == target and isinstance(row.get("change"), str) and rule in row["change"]
+                             for row in changes) if isinstance(changes, list) else False,
+                         "exact topic rule must appear in proposed change: " + key)
                 if nonblank(target) and Path(target).name == "USER.md":
                     need(isinstance(memory, dict) and memory.get("memory") == "consented",
                          "USER.md topic requires consented memory: " + key)
